@@ -1,27 +1,27 @@
 # Redemption clock · X drafts
 
-Text-only drafts for Rahil's RWA audience. Sources under each draft can go in a reply. Independent editorial review is pending.
+Text-only drafts for Rahil’s RWA audience. The linked evidence can go in replies.
 
 ## Same transaction, different log order
 
-In the sampled direct Ethereum redemptions, OUSG burned shares before paying USDC. USTB paid USDC before burning shares. Both fit inside one transaction. A matcher that requires payout after burn would miss those USTB redemptions.
+In three pinned direct redemptions, one OUSG burn came before its USDC payout and two USTB payouts came before their burns. The matcher requires both legs in one transaction. Zero blocks is a feature of that rule. Request-to-payment time is still unknown.
 
-[Receipt amounts, ordering and contract checks](../docs/RESULTS.md#historical-kill-test-passed-for-two-distinct-funds)
+[Named receipts and sample limits](../docs/RESULTS.md#historical-kill-test-passed-for-two-distinct-funds)
 
-## One burn and an unknown payout
+## What a USTB burn can show
 
-One USTB receipt shows 5,391.263686 shares burned and no USDC payout in that transaction. Superstate lets investors choose a bank account or a supported wallet for regular redemption. The burn alone leaves both the payout destination and timing unknown.
+I checked 16 USTB burns in 1,850 selected Ethereum blocks. Five had direct USDC payouts, ten had manager payouts to an intermediary, and one standalone burn had no USDC transfer in its receipt. Later settlement and the ultimate beneficiary of routed payouts are unknown.
 
-[Control receipt and limits](../docs/RESULTS.md#false-matches)
+[Window, counts and exclusions](../docs/RESULTS.md#selected-ustb-burn-window)
 
 ## BUIDL has separate clocks
 
-For BUIDL, Securitize describes a 3 p.m. ET cutoff for same-day processing of a fund redemption by wire. Circle's USDC facility buys the shares from the investor. Both are ways out. Only the wire route in this comparison asks the fund to redeem the shares.
+In March 2025, Securitize described daily BUIDL redemption via USD or USDC and a $250,000 minimum unless redeeming in full. Its 3 p.m. ET cutoff covered same-day USD wire processing. Circle’s separate USDC share purchase was discretionary.
 
-[2025 cutoff disclosure and stablecoin routes](../docs/RESULTS.md#six-product-route-comparison-as-of-2026-11-26)
+[March 20, 2025 disclosure and documented exit routes](../docs/RESULTS.md#six-product-route-comparison-as-of-2026-11-26)
 
 ## What the backfill measures
 
-Across 400 consecutive Ethereum blocks, the logger found one OUSG burn and one USTB burn. Both had a same-transaction USDC payout. The scan starts just before a known OUSG redemption, so this is a replay check. Fund-wide payout odds are still unknown.
+Across 400 consecutive Ethereum blocks, I found one OUSG burn and one USTB burn. Both matched same-transaction USDC payouts. The scan starts just before a known OUSG redemption and repeats that receipt. That verifies the replay. Fund-wide payout timing is still open.
 
 [Block range, per-fund counts and sample selection](../docs/RESULTS.md#pinned-contiguous-backfill)

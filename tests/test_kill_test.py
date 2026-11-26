@@ -12,7 +12,7 @@ OTHER = "0x" + "a" * 40
 class KillTest(unittest.TestCase):
     def test_pinned_matches_count_distinct_funds(self):
         funds = set()
-        for name in ("ousg", "ustb", "ustb-default"):
+        for name in ("ousg", "ustb", "ustb-default", "ustb-routed"):
             with self.subTest(name=name):
                 case = CASES[name]
                 result = classify(case["receipt"])
@@ -80,6 +80,42 @@ class KillTest(unittest.TestCase):
     def test_failed_transaction_is_excluded(self):
         receipt = {**CASES["ousg"]["receipt"], "status": 0}
         with self.assertRaisesRegex(ValueError, "transaction failed"):
+            classify(receipt)
+
+    def test_routed_recipient_is_manager_counterparty(self):
+        receipt = CASES["ustb-routed"]["receipt"]
+        result = classify(receipt)
+        self.assertEqual(result["route"], "routed")
+        self.assertEqual(result["recipient"], "0x569d7dccbf6923350521ecbc28a555a500c4f0ec")
+        self.assertNotIn(result["recipient"], (receipt["from"], receipt["to"]))
+        self.assertNotIn("beneficiary", result)
+
+    def test_routed_requires_authentic_event_and_every_exact_leg(self):
+        for index in (275, 276, 277, 278, 279):
+            with self.subTest(index=index):
+                receipt = copy.deepcopy(CASES["ustb-routed"]["receipt"])
+                log = next(log for log in receipt["logs"] if log["index"] == index)
+                log["address"] = OTHER
+                with self.assertRaises(ValueError):
+                    classify(receipt)
+
+    def test_routed_fails_closed_with_extra_manager_legs(self):
+        for index in (275, 276, 277, 278, 279):
+            with self.subTest(index=index):
+                receipt = copy.deepcopy(CASES["ustb-routed"]["receipt"])
+                clone = copy.deepcopy(next(log for log in receipt["logs"] if log["index"] == index))
+                clone["index"] = 284
+                clone["data"] = clone["data"][:-1] + ("2" if clone["data"].endswith("1") else "1")
+                receipt["logs"].append(clone)
+                with self.assertRaisesRegex(ValueError, "ambiguous USTB manager legs|got 2"):
+                    classify(receipt)
+
+    def test_routed_rejects_burn_before_payout(self):
+        receipt = copy.deepcopy(CASES["ustb-routed"]["receipt"])
+        pay, burn = (log for log in receipt["logs"] if log["index"] in (276, 277))
+        pay["index"], burn["index"] = burn["index"], pay["index"]
+        receipt["logs"].sort(key=lambda log: log["index"])
+        with self.assertRaisesRegex(ValueError, "route log sequence mismatch"):
             classify(receipt)
 
 

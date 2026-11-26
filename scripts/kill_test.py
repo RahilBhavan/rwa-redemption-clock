@@ -62,21 +62,26 @@ def transfer(logs, token, sender, recipient, amount):
 
 
 def classify(receipt):
-    """Return exact receipt evidence for one supported direct route, or raise ValueError."""
+    """Return one exact manager payout and burn, or raise ValueError."""
     require(receipt["status"] == 1, "transaction failed")
     route, sender, calldata = receipt["to"], receipt["from"], receipt["input"]
-    require(route in (ONDO_MANAGER, REDEMPTION_IDLE), "outside the two direct instant routes")
     logs = receipt["logs"]
     indices = [log["index"] for log in logs]
     require(indices == sorted(set(indices)), "invalid receipt log order")
 
     ondo = route == ONDO_MANAGER
+    direct = ondo or route == REDEMPTION_IDLE
+    manager = ONDO_MANAGER if ondo else REDEMPTION_IDLE
     token = OUSG if ondo else USTB
     topic = ONDO_REDEMPTION if ondo else SUPERSTATE_REDEEM
-    events = [log for log in logs if log["address"] == route and log["topics"][:1] == [topic]]
+    events = [log for log in logs if log["address"] == manager and log["topics"][:1] == [topic]]
+    if not direct:
+        require(events, "no authenticated instant redemption event")
     require(len(events) == 1, f"expected one instant redemption event, got {len(events)}")
     event = events[0]
-    require(len(event["topics"]) == 3 and event["topics"][1] == indexed(sender), "event redeemer mismatch")
+    require(len(event["topics"]) == 3, "invalid redemption event topics")
+    redeemer = address(event["topics"][1][2:])
+    require(redeemer not in (ZERO, manager) and (not direct or redeemer == sender), "event redeemer mismatch")
 
     if ondo:
         require(calldata.startswith("0xd8780161"), "outside direct OUSG redeem selector")
@@ -86,28 +91,41 @@ def classify(receipt):
         require(int(payout, 16) >= int(minimum, 16), "payout below calldata minimum")
         recipient = sender
     else:
-        selector = calldata[:10]
-        require(selector in ("0xdb006a75", "0x1e9a6950"), "outside direct USTB redeem selectors")
-        args = words(calldata[10:], 1 if selector == "0xdb006a75" else 2)
-        amount = args[-1]
-        recipient = sender if len(args) == 1 else address(args[0])
         event_amount, payout, gross = words(event["data"][2:], 3)
-        require(event["topics"][2] == indexed(recipient), "event recipient mismatch")
+        amount = event_amount
+        recipient = address(event["topics"][2][2:])
+        if direct:
+            selector = calldata[:10]
+            require(selector in ("0xdb006a75", "0x1e9a6950"), "outside direct USTB redeem selectors")
+            args = words(calldata[10:], 1 if selector == "0xdb006a75" else 2)
+            amount = args[-1]
+            require(recipient == (sender if len(args) == 1 else address(args[0])), "event recipient mismatch")
         require(int(payout, 16) <= int(gross, 16), "net payout greater than gross")
 
     require(amount == event_amount and int(amount, 16) > 0, "share amount mismatch or zero")
-    require(int(payout, 16) > 0 and recipient != ZERO, "invalid payout")
-    ingress = transfer(logs, token, sender, route, amount)["index"]
-    burn = transfer(logs, token, route, ZERO, amount)["index"]
-    payment = transfer(logs, USDC, route, recipient, payout)["index"]
-    order = [ingress, burn, payment] if ondo else [
-        ingress, payment, burn,
-        unique_log(logs, USTB, [OFFCHAIN_REDEEM, indexed(route), indexed(route)], "0x" + amount)["index"],
-    ]
+    require(int(payout, 16) > 0 and recipient not in (ZERO, manager), "invalid payout")
+    ingress = transfer(logs, token, redeemer, manager, amount)["index"]
+    burn = transfer(logs, token, manager, ZERO, amount)["index"]
+    payment = transfer(logs, USDC, manager, recipient, payout)["index"]
+    order = [ingress, burn, payment]
+    if not ondo:
+        manager_topic = indexed(manager)
+        offchain = unique_log(logs, USTB, [OFFCHAIN_REDEEM, manager_topic, manager_topic], "0x" + amount)["index"]
+        order = [ingress, payment, burn, offchain]
+        related = [
+            log["index"] for log in logs
+            if (log["address"] == USTB and log["topics"][:1] == [TRANSFER]
+                and manager_topic in log["topics"][1:3])
+            or (log["address"] == USTB and log["topics"][:1] == [OFFCHAIN_REDEEM]
+                and manager_topic in log["topics"][1:3])
+            or (log["address"] == USDC and log["topics"][:2] == [TRANSFER, manager_topic])
+        ]
+        require(set(related) == set(order), "ambiguous USTB manager legs")
     require(order == sorted(order) and order[-1] < event["index"], "route log sequence mismatch")
     return {
         "fund": "OUSG" if ondo else "USTB",
-        "redeemer": sender,
+        "route": "direct" if direct else "routed",
+        "redeemer": redeemer,
         "recipient": recipient,
         "shares_raw": int(amount, 16),
         "usdc_raw": int(payout, 16),
@@ -226,7 +244,8 @@ def verify_case(name, case, live):
     decimals = case["contract_checks"]["decimals"]
     shares = Decimal(result["shares_raw"]).scaleb(-decimals[OUSG if result["fund"] == "OUSG" else USTB])
     usdc = Decimal(result["usdc_raw"]).scaleb(-decimals[USDC])
-    print(f"{name}: {shares:f} {result['fund']} burned, {usdc:f} USDC to {result['recipient']}, "
+    role = "manager recipient only" if result["route"] == "routed" else "direct recipient"
+    print(f"{name}: {shares:f} {result['fund']} burned, {usdc:f} USDC to {result['recipient']} ({role}), "
           f"block {receipt['block']}, {timestamp}, payout − burn = 0 blocks and 0 seconds "
           f"(logs {result['payout_log']} − {result['burn_log']})")
     return result["fund"]

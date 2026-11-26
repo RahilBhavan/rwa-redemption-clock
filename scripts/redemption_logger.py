@@ -10,7 +10,7 @@ import sqlite3
 import subprocess
 
 from scripts.kill_test import (
-    DRPC, OUSG, TRANSFER, USTB, ZERO, address, classify, indexed,
+    DRPC, OFFCHAIN_REDEEM, OUSG, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
     project_receipt, require, rpc as ethereum_rpc, words,
 )
 
@@ -20,7 +20,9 @@ PROVIDERS = (DRPC, BLOCKPI)
 FUNDS = {OUSG: "OUSG", USTB: "USTB"}
 ZERO_TOPIC = indexed(ZERO)
 FILTERS = {"mint": [TRANSFER, ZERO_TOPIC], "burn": [TRANSFER, None, ZERO_TOPIC]}
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+ADMIN_BURN = "0xa0222c54f2ca627a77e5ce2b2b1346919bc0357e1501f9817c567e5151397c81"
+BRIDGE = "0xb636c803e5654f044e1b724dda035449558155d348b39be4ffb37988592461bf"
 
 
 def rpc(url, method, *params):
@@ -74,11 +76,12 @@ def first_at_or_after(timestamp, low, high):
             high = middle
     block = agreed_header(low)
     require(block["timestamp"] >= timestamp, "invalid date boundary")
+    parent = None
     if low:
         parent = agreed_header(low - 1)
         require(block["parent_hash"] == parent["hash"] and parent["timestamp"] < timestamp,
                 "invalid parent at date boundary")
-    return block
+    return {"header": block, "previous": parent}
 
 
 def supply_event(log):
@@ -152,6 +155,57 @@ def read_receipt(tx_hash, block):
     return receipt
 
 
+def burn_bucket(event, receipt):
+    if event["fund"] != "USTB":
+        return "unclassified_burn"
+    # The reviewed USTB implementation emits these markers immediately after _burn.
+    marker = next((log for log in receipt["logs"] if log["index"] == event["log_index"] + 1), None)
+    if marker is None or marker["address"] != USTB or len(marker["topics"]) != 3:
+        return "unclassified_burn"
+    topic, _, source = marker["topics"]
+    amount = f"{event['shares_raw']:064x}"
+    if topic == BRIDGE and marker["topics"][1] == indexed(event["from"]):
+        # Bridge data head is caller, amount, string offset, and destination chain ID.
+        data = marker["data"]
+        if (len(data) >= 322 and data[:66] == indexed(event["from"])
+                and data[66:130] == amount and data[130:194] == f"{128:064x}"):
+            return "book_entry" if data[194:258] == "0" * 64 else "bridge"
+    if source == indexed(event["from"]) and marker["data"] == "0x" + amount:
+        if topic == ADMIN_BURN:
+            return "admin_burn"
+        if topic == OFFCHAIN_REDEEM and event["from"] != REDEMPTION_IDLE:
+            token_arg = indexed(USTB)[2:]
+            book_inputs = ("0xa9059cbb" + token_arg + amount,
+                           "0x23b872dd" + indexed(event["from"])[2:] + token_arg + amount)
+            if receipt["to"] == USTB and receipt["input"] in book_inputs:
+                return "book_entry"
+            if (receipt["to"] == USTB and receipt["from"] == event["from"]
+                    and receipt["input"] == "0xa1bee8f1" + amount
+                    and marker["topics"][1] == indexed(event["from"])):
+                return "standalone_offchain_redeem"
+            return "offchain_redeem_or_book_entry"
+    return "unclassified_burn"
+
+
+def classify_burns(receipt, events):
+    if all(event["kind"] != "burn" for event in events):
+        return
+    match, reason = None, None
+    try:
+        match = classify(receipt)
+    except ValueError as error:
+        reason = str(error)
+    for event in events:
+        if event["kind"] != "burn":
+            continue
+        if match and (match["fund"], match["burn_log"]) == (event["fund"], event["log_index"]):
+            event["payout"] = match
+            event["burn_bucket"] = "matched_" + match["route"]
+        else:
+            event["unmatched"] = reason or "burn is outside the receipt's matched redemption"
+            event["burn_bucket"] = burn_bucket(event, receipt)
+
+
 def collect(first, last, anchor):
     start = agreed_header(first)
     end = agreed_header(last) if last != first else start
@@ -177,18 +231,7 @@ def collect(first, last, anchor):
         ]
         require(receipt_logs == discovered, "range logs and receipt supply logs differ")
         events = [supply_event(log) for log in discovered]
-        match, reason = None, None
-        if any(event["kind"] == "burn" for event in events):
-            try:
-                match = classify(receipt)
-            except ValueError as error:
-                reason = str(error)
-        for event in events:
-            if event["kind"] == "burn":
-                if match and (match["fund"], match["burn_log"]) == (event["fund"], event["log_index"]):
-                    event["payout"] = match
-                else:
-                    event["unmatched"] = reason or "burn is outside the receipt's matched redemption"
+        classify_burns(receipt, events)
         transactions.append({"receipt": receipt, "events": events})
 
     return {"previous": anchor, "first": start, "last": end, "transactions": transactions}
@@ -196,17 +239,33 @@ def collect(first, last, anchor):
 
 def bind_window(db, window):
     with db:
+        db.execute("BEGIN IMMEDIATE")
         db.execute("CREATE TABLE IF NOT EXISTS scope (id INTEGER PRIMARY KEY CHECK (id = 1), config TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS chunks (first INTEGER PRIMARY KEY, last INTEGER UNIQUE NOT NULL, "
                    "evidence TEXT NOT NULL)")
         db.execute("INSERT OR IGNORE INTO scope VALUES (1, ?)", (json.dumps(window, sort_keys=True),))
         require(read_window(db) == window, "database belongs to a different scan window or version")
+        db.execute("CREATE TABLE IF NOT EXISTS date_stop (id INTEGER PRIMARY KEY CHECK (id = 1), evidence TEXT NOT NULL)")
 
 
 def read_window(db):
     row = db.execute("SELECT config FROM scope WHERE id = 1").fetchone()
     require(row is not None, "missing scan window")
-    return json.loads(row[0])
+    window = json.loads(row[0])
+    require(window["version"] == SCHEMA_VERSION,
+            "different scan window or version: use a fresh v2 database or report with the v1 code")
+    return window
+
+
+def read_date_stop(db):
+    row = db.execute("SELECT evidence FROM date_stop WHERE id = 1").fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def record_date_stop(db, boundary):
+    with db:
+        db.execute("INSERT OR IGNORE INTO date_stop VALUES (1, ?)", (json.dumps(boundary),))
+        require(read_date_stop(db) == boundary, "stored exclusive date boundary differs")
 
 
 def checkpoint(db):
@@ -235,9 +294,12 @@ def scan(db, window, chunk_size, max_chunks):
         after, before = window["from_timestamp"], window["before_timestamp"]
         if tip["timestamp"] < after:
             return {"state": "waiting_for_start", "finalized": tip, "committed_chunks": 0}
-        start = (anchor["number"] + 1 if anchor else
-                 first_at_or_after(after, 0, tip["number"])["number"])
-        stop = first_at_or_after(before, start, tip["number"])["number"] if tip["timestamp"] >= before else None
+        start = anchor["number"] + 1 if anchor else first_at_or_after(after, 0, tip["number"])["header"]["number"]
+        stop = None
+        if tip["timestamp"] >= before:
+            boundary = first_at_or_after(before, start, tip["number"])
+            record_date_stop(db, boundary)
+            stop = boundary["header"]["number"]
 
     next_block = anchor["number"] + 1 if anchor else start
     eligible_last = min(tip["number"], stop - 1) if stop is not None else tip["number"]
@@ -269,22 +331,73 @@ def scan(db, window, chunk_size, max_chunks):
 
 
 def report(db):
-    window = read_window(db)
-    chunks = [json.loads(row[0]) for row in db.execute("SELECT evidence FROM chunks ORDER BY first")]
-    counts = {fund: dict(mints=0, burns=0, matched_burns=0, unmatched_burns=0, zero_to_zero=0)
+    # Read all tables in one snapshot even while a scan is appending coverage.
+    with db:
+        db.execute("BEGIN")
+        window = read_window(db)
+        chunks = [json.loads(row[0]) for row in db.execute("SELECT evidence FROM chunks ORDER BY first")]
+        date_stop = read_date_stop(db)
+    counts = {fund: dict(mints=0, burns=0, matched_burns=0, unmatched_burns=0, zero_to_zero=0, burn_buckets={})
               for fund in FUNDS.values()}
     blocks = 0
+    previous = chunks[0]["previous"] if chunks else None
     for chunk in chunks:
-        blocks += chunk["last"]["number"] - chunk["first"]["number"] + 1
+        first = chunk["first"]
+        last = chunk["last"]
+        linked = first["number"] == 0 if previous is None else (
+            first["number"] == previous["number"] + 1 and first["parent_hash"] == previous["hash"]
+        )
+        require(chunk["previous"] == previous and linked
+                and first["number"] <= last["number"] and first["timestamp"] <= last["timestamp"],
+                "discontinuous stored coverage")
+        previous = last
+        blocks += last["number"] - first["number"] + 1
         for transaction in chunk["transactions"]:
             for event in transaction["events"]:
                 counter = counts[event["fund"]]
                 if event["kind"] == "burn":
                     counter["burns"] += 1
                     counter["matched_burns" if "payout" in event else "unmatched_burns"] += 1
+                    bucket = event["burn_bucket"]
+                    counter["burn_buckets"][bucket] = counter["burn_buckets"].get(bucket, 0) + 1
                 else:
                     counter["mints" if event["kind"] == "mint" else "zero_to_zero"] += 1
-    return {"window": window, "blocks_scanned": blocks, "funds": counts, "chunks": chunks}
+    return {"window": window, "coverage": coverage(window, chunks, date_stop), "blocks_scanned": blocks,
+            "funds": counts, "chunks": chunks}
+
+
+def coverage(window, chunks, date_stop):
+    first = chunks[0]["first"] if chunks else None
+    last = chunks[-1]["last"] if chunks else None
+    if "from_block" in window:
+        stop = window["through_block"] + 1
+        if first:
+            require(first["number"] == window["from_block"] and last["number"] < stop,
+                    "stored coverage outside block window")
+        complete = bool(last and last["number"] + 1 == stop)
+    else:
+        after, before = window["from_timestamp"], window["before_timestamp"]
+        stop, complete = None, False
+        if first:
+            parent = chunks[0]["previous"]
+            require(after <= first["timestamp"] <= last["timestamp"] < before
+                    and (parent is None or parent["timestamp"] < after), "stored coverage outside date window")
+        if date_stop is not None:
+            boundary, parent = date_stop["header"], date_stop["previous"]
+            stop = boundary["number"]
+            valid_parent = stop == 0 if parent is None else (
+                parent["timestamp"] < before and stop == parent["number"] + 1
+                and boundary["parent_hash"] == parent["hash"]
+            )
+            require(boundary["timestamp"] >= before and valid_parent, "invalid stored date boundary")
+            if last:
+                require(last["number"] < stop, "stored coverage overlaps exclusive date boundary")
+                complete = last["number"] + 1 == stop
+                require(not complete or last == parent, "stored coverage and date boundary disagree")
+            else:
+                complete = parent is None or parent["timestamp"] < after
+    return {"complete": complete, "first": first, "last": last, "stop_block_exclusive": stop,
+            "date_stop": date_stop}
 
 
 def utc_midnight(value):

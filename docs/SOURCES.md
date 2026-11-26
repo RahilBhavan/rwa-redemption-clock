@@ -30,7 +30,7 @@ All sources below were accessed 2026-11-26 UTC. Publication or explorer verifica
 | --- | --- |
 | [OUSG manager source and deployed runtime](https://eth.blockscout.com/api/v2/smart-contracts/0x93358db73b6cd4b98d89c8f5f230e81a95c2643a) · explorer verification 2025-04-14 | Contract source supplied via a third-party explorer. `OUSG_InstantManager.redeem` calls `transferFrom` then `burn`. The included `BaseRWAManager._processRedemption` pulls liquidity, transfers to `_msgSender()` and emits `Redemption`. `IBaseRWAManagerEvents` provides the ABI fields. |
 | [USTB RedemptionIdle implementation source and runtime](https://eth.blockscout.com/api/v2/smart-contracts/0x8efba8af37af48d2e0a04b0aae60f0e9bc8de007) · explorer verification 2025-04-29 | Contract source supplied via a third-party explorer. Both `redeem` overloads enter `_redeem`. Its operation sequence is `transferFrom`, USDC payout, token `offchainRedeem`, then `RedeemV2`. |
-| [USTB token implementation source and runtime](https://eth.blockscout.com/api/v2/smart-contracts/0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c) · explorer verification 2026-07-21 | Contract source supplied via a third-party explorer. `offchainRedeem` checks the caller, burns tokens held by that caller and emits `OffchainRedeem`. The historical proxy slot points to this implementation at both positive USTB blocks. |
+| [USTB token implementation source and runtime](https://eth.blockscout.com/api/v2/smart-contracts/0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c) · explorer verification 2026-07-21 | Contract source supplied via a third-party explorer. `offchainRedeem` checks the caller, burns tokens held by that caller and emits `OffchainRedeem`. The historical proxy slot points to this implementation at all three named positive USTB blocks. The source also shows `Bridge` with destination chain ID zero for book entry, self-address transfer burns that can emit `OffchainRedeem`, and the distinct `AdminBurn` marker. |
 | [OUSG manager transaction list](https://eth.blockscout.com/api/v2/addresses/0x93358db73b6cd4b98d89c8f5f230e81a95c2643a/transactions), [RedemptionIdle transaction list](https://eth.blockscout.com/api/v2/addresses/0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf/transactions), [USTB token transaction list](https://eth.blockscout.com/api/v2/addresses/0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e/transactions) | Secondary discovery indexes. Live lists move. Individual receipt and block IDs are fixed in [Results](RESULTS.md) and the [receipt fixture](../evidence/kill-test.json). |
 | [PublicNode Ethereum RPC](https://ethereum-rpc.publicnode.com), [dRPC Ethereum RPC](https://eth.drpc.org) | Public delivery of primary Ethereum ledger and state data. PublicNode supplies transaction, receipt and block. dRPC supplies block-hash cross-checks, historical code, implementation slots, token decimals and bounded event lookups. [Reproduction commands](METHOD.md#reproduce). |
 
@@ -41,10 +41,10 @@ The runtime and source pins are in [the fixture](../evidence/kill-test.json). A 
 Run from the repository root. The live case commands in [Method](METHOD.md#reproduce) check the individual receipts and historical code pins. The following reads expose the issuer claims and the source statements to inspect independently.
 
 ```sh
-curl -fsSL https://docs.ondo.finance/addresses.md | rg -i '93358db73|1b19c193'
+curl -fsSL https://docs.ondo.finance/addresses.md | sed -n '/^## OUSG/,/^## /p'
 curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md | rg 'atomic transaction|non-instant redemptions'
 curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/instant-limits.md | rg 'Individual Limit|Global Limit|availability of USDC'
-curl -fsSL https://docs.superstate.com/investors/smart-contracts.md | rg -i '43415eb6|4c21b757|receive usdc in one transaction|redeem function variant'
+curl -fsSL https://docs.superstate.com/investors/smart-contracts.md | sed -n '/tab title="Ethereum Mainnet"/,/endtab/p'
 curl -fsSL https://docs.superstate.com/investors/tokenized-funds/redeem.md | rg 'offchainRedeem|Payout Destination'
 curl -fsSL https://superstate.com/assets/ustb | rg -oi 'liquidity facility with an affiliated provider|dynamic daily limits'
 curl -fsSL https://superstate.com/newsroom/introducing-protocol-mint-and-redeem-for-ustb | rg -o 'Dec 10, 2024' | head -1
@@ -73,7 +73,7 @@ Accessed 2026-11-26 UTC.
 | Source | Role and observation |
 | --- | --- |
 | [Ethereum JSON-RPC API](https://ethereum.org/developers/docs/apis/json-rpc/) | Primary technical reference for `finalized`, block/receipt lookups and positional `eth_getLogs` topics. |
-| [dRPC Ethereum RPC](https://eth.drpc.org), [BlockPI Ethereum RPC](https://ethereum.public.blockpi.network/v1/rpc/public) | Public delivery of primary ledger data. Both supplied finalized headers, historical block pins, and the matching mint/burn log sets. dRPC supplied the full transaction and receipt used for classification. dRPC rejected trial ranges of 512 blocks and larger, and accepted the 100-block production chunks. |
+| [dRPC Ethereum RPC](https://eth.drpc.org), [BlockPI Ethereum RPC](https://ethereum.public.blockpi.network/v1/rpc/public) | Public delivery of primary ledger data. Both supplied finalized headers, historical block pins, and the matching mint/burn log sets. dRPC supplied the full transactions and receipts for the logger backfill. For the selected USTB audit the two providers agreed on all 16 zero-recipient Transfer logs and PublicNode supplied their transactions, headers and complete receipts. dRPC rejected trial ranges of 512 blocks and larger, and accepted the 100-block production chunks. |
 | [Flashbots Ethereum Protect RPC](https://rpc.flashbots.net), [PublicNode Ethereum RPC](https://ethereum-rpc.publicnode.com) | Public delivery of primary ledger data for spot checks. Flashbots served separate 50-block all-`Transfer` reads by fund. PublicNode served individual receipts for the two burns from those reads. PublicNode returned HTTP 403 for historical range logs. The checks below use read methods only. |
 
 Run from the repository root. This spot check scans the first 50 pinned blocks per token using only the `Transfer` signature in the RPC filter. It filters zero addresses locally and checks the selected raw receipt logs against the pinned payload without invoking the logger or payout classifier.
@@ -122,6 +122,25 @@ assert observed == set(expected)
 PY
 ```
 
+The following raw RPC check bypasses the classifier and displays the routed receipt's share ingress, manager payment, burn, manager completion and onward movements. Cross-check the emitters, indexed addresses and data against [Results](RESULTS.md#historical-kill-test-passed-for-two-distinct-funds).
+
+```sh
+python - <<'PY'
+from scripts.kill_test import PUBLICNODE, rpc
+
+txid = "0x042441f7569313764e6aaaab76319552a11a71d6580da8b37b43621a91629e26"
+tx = rpc(PUBLICNODE, "eth_getTransactionByHash", txid)
+receipt = rpc(PUBLICNODE, "eth_getTransactionReceipt", txid)
+assert receipt["transactionHash"] == txid and receipt["status"] == "0x1"
+assert int(receipt["blockNumber"], 16) == 26499700
+print(tx["from"], tx["to"], receipt["blockHash"])
+for log in receipt["logs"]:
+    index = int(log["logIndex"], 16)
+    if index in {275, 276, 277, 278, 279, 280, 282}:
+        print(index, log["address"], log["topics"], log["data"])
+PY
+```
+
 ## Six-product source mapping
 
 Read 2026-11-26 UTC. Each subsection maps to the corresponding [results row](RESULTS.md#six-product-route-comparison-as-of-2026-11-26). Quoted search markers in the commands locate the relevant passages. Undated guides describe operations at the time of access. Launch statements establish the operator's description at launch.
@@ -133,7 +152,7 @@ Read 2026-11-26 UTC. Each subsection maps to the corresponding [results row](RES
 
 ### BUIDL
 
-- **Distributor description.** Securitize Markets' [2025-03-20 updated STEP submission, post 3](https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652/3), questions 7, 9 and 11. Primary for the distributor's stated workflow. Includes the redemption-wallet transfer, the agent's finality and recordkeeping conditions, cutoff, wire processing and account-of-record payment, and limited/discretionary Circle access. The submission names the PPM and signed subscriptions. Their current text was outside the public evidence checked. The [public Form D/A filing index](https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/0002013810-26-000002-index.htm) identifies the issuer and exempt offering. It supplies no wire terms. SHA-256 of post 3's decoded `cooked` HTML plus the newline emitted by `jq -r`: `749510201e5bf53e5d01aa219ece56f28a97373423ec27df6ccc8f56454a525e`.
+- **Distributor description.** Securitize Markets' [2025-03-20 updated STEP submission, post 3](https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652/3), questions 7, 9 and 11. Primary for the distributor's stated workflow. Includes the redemption-wallet transfer, the agent's finality and recordkeeping conditions, cutoff, wire processing and account-of-record payment, the $250,000 minimum except on full redemption, and discretionary Circle access. The post's overview describes daily USD or USDC redemption and the detailed flow specifies the USD wire clock. It gives no separate primary USDC processing timeline. The submission names the PPM and signed subscriptions. Their current text was outside the public evidence checked. The [public Form D/A filing index](https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/0002013810-26-000002-index.htm) identifies the issuer and exempt offering. It supplies no wire terms. SHA-256 of post 3's decoded `cooked` HTML plus the newline emitted by `jq -r`: `749510201e5bf53e5d01aa219ece56f28a97373423ec27df6ccc8f56454a525e`.
 - **Route operators.** [Circle's 2024-04-11 facility announcement](https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors) identifies a secondary purchase. [Uniswap Labs and Securitize's 2026-02-11 release](https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl) identifies bilateral RFQ trades for whitelisted parties. [Securitize and Ethena's 2026-11-12 launch](https://investors.securitize.io/news/news-details/2026/Securitize-and-Ethena-Launch-100-Million-Liquidity-Facility-for-BlackRocks-BUIDL/) ([issuer-issued distribution copy](https://www.prnewswire.com/news-releases/securitize-and-ethena-launch-100-million-liquidity-facility-for-blackrocks-buidl-302937776.html)) describes two-way, around-the-clock exchange between BUIDL and supported stablecoins, subject to capacity and availability. The launch describes the exchange leg. It provides no evidence of a separate fund-level burn or underlying liquidation.
 
 ### USYC
@@ -144,13 +163,14 @@ Read 2026-11-26 UTC. Each subsection maps to the corresponding [results row](RES
 ### USDY
 
 - **Issuer timing, rail and terms scope.** [USDY Basics](https://docs.ondo.finance/general-access-products/usdy/basics.md), under Redeeming, distinguishes the legacy LLC non-US wire from the BVI issuer's USDC route. SHA-256: `836aefa238f2ff5f262a314d15bbec1c33553e0432cb15131a0442b67f9c5f7b`. [USDY Important Notes](https://docs.ondo.finance/general-access-products/usdy/important-notes.md) identifies the current BVI issuer. The [2026-11-03 continuous-pricing announcement](https://ondo.finance/blog/usdy-continuous-pricing) confirms instant route access subject to downtime. The [Rate Limits page](https://docs.ondo.finance/general-access-products/usdy/rate-limits.md) ties instant capacity to ready liquidity and lists manual and sunsetting networks. SHA-256: `09969e3b793dc600a93e7eadfb13e6d9be6fc763e92f71febdd35a72c8f43a00`.
+- **Eligibility.** Ondo’s [USDY Eligibility](https://docs.ondo.finance/general-access-products/usdy/eligibility.md) lists prohibited jurisdictions and U.S. persons, jurisdiction-specific issuance criteria for qualified or professional investors, and KYC and contractual criteria. SHA-256: `5b098a99fd57f1e33af065a3e55bcbc93630ffd7edbc2ddbc563ecd949a7c67f`.
 - **Route and registry.** [InstantManager integration](https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md) identifies required registry enrollment, the `redeem` call, and the network-specific payout assets. SHA-256: `98bf98faad0a5c95f3700f148d8ece3cf9f98edf1db3e39bd14395679532443d`. [Ondo's contract registry](https://docs.ondo.finance/addresses.md#usdy) pins Ethereum USDY `0x96F6eF951840721AdBF46Ac996b59E0235CB985C` and USDY_InstantManager `0xa42613C243b67BF6194Ac327795b926B4b491f15`, and labels the old USDYManager deprecated.
 - **Legal search limits.** The [2024 LLC application](https://forum.arbitrum.foundation/t/ondo-finance-usdy-llc-step-application/23593) is a primary historical operating statement. Its five-business-day wire processing description is tied to receipt of both a request and valid wire instructions at the time. The current USDY Basics guide supplies no corresponding timeline. The [public BVI base prospectus dated Nov. 11, 2025](https://www.mfsa.mt/wp-content/uploads/2025/12/Ondo-Global-Markets-BVI-Limited-Base-Prospectus-Document-dated-11-November-2025.pdf) did not identify USDY in the text checked. USDY-specific offering and legacy agreement timing remain unresolved.
 
 ### OUSG
 
-- **Issuer timing and access.** [Overview](https://docs.ondo.finance/qualified-access-products/ousg/overview.md) gives the instant access schedule. [Technical](https://docs.ondo.finance/qualified-access-products/ousg/technical.md) restricts the documented instant deployment to Ethereum mainnet. Technical SHA-256: `717f0765003937ae50c4be019ef10a8442cdab1ab6d590a814d0c6e80efb6ba1`. [Redeeming](https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md), [Instant Limits](https://docs.ondo.finance/qualified-access-products/ousg/instant-limits.md) and [Other](https://docs.ondo.finance/qualified-access-products/ousg/other.md#what-is-a-business-day) pin atomic USDC, liquidity and caps, 4 p.m. ET standard timing, and NYSE business days.
-- **Offering and receipt.** [Important Notes](https://docs.ondo.finance/qualified-access-products/ousg/important-notes.md) describes eligibility and points to separate offering documents. [Ondo I LP's Form D/A](https://www.sec.gov/Archives/edgar/data/1957431/000195743125000001/xslFormDX01/primary_doc.xml) identifies the private offering, with redemption terms unverified. See [registry, implementation and receipt sources](#code-and-chain) and [pinned replay](METHOD.md#reproduce) for the observed route.
+- **Issuer timing and access.** [Overview](https://docs.ondo.finance/qualified-access-products/ousg/overview.md) gives the instant access schedule. [Technical](https://docs.ondo.finance/qualified-access-products/ousg/technical.md) restricts the documented instant deployment to Ethereum mainnet. Technical SHA-256: `717f0765003937ae50c4be019ef10a8442cdab1ab6d590a814d0c6e80efb6ba1`. [Redeeming](https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md), [Instant Limits](https://docs.ondo.finance/qualified-access-products/ousg/instant-limits.md) and [Other](https://docs.ondo.finance/qualified-access-products/ousg/other.md#what-is-a-business-day) pin atomic USDC, liquidity and caps, 4 p.m. ET standard timing, and NYSE business days. The Redeeming and [Investing](https://docs.ondo.finance/qualified-access-products/ousg/investing.md) guides give $5,000 instant and $50,000 non-instant redemption minimums. The Redeeming guide mentions an initial small non-instant test by arrangement. The Investing guide’s separate non-instant investment minimum is $100,000.
+- **Offering and receipt.** [Important Notes](https://docs.ondo.finance/qualified-access-products/ousg/important-notes.md) states eligibility requires both accreditation and qualified purchaser status. The Investing guide links [Ondo’s published offering-document folder](https://drive.google.com/drive/folders/1ox0c69HXKSOmAOYp0QT2YeMolZMxhhng?usp=sharing). Unauthenticated fetches of the folder returned a Google sign-in page, and the embedded folder view returned HTTP 401. This review verified the issuer’s link and public operating guides. Folder contents and the PPM, partnership agreement and investor-specific governing terms remain unverified. [Ondo I LP's Form D/A](https://www.sec.gov/Archives/edgar/data/1957431/000195743125000001/xslFormDX01/primary_doc.xml) identifies the private offering, with redemption terms unverified. See [registry, implementation and receipt sources](#code-and-chain) and [pinned replay](METHOD.md#reproduce) for the observed route.
 
 ### USTB
 
@@ -177,7 +197,7 @@ curl -fsSL https://digitalassets.franklintempleton.com/benji/benji-contracts/ |
 # BUIDL
 curl -fsSL https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652.json |
   jq -r '.post_stream.posts[] | select(.post_number == 3) | .created_at, .cooked' |
-  rg -oi '2025-03-20|8:00 a\.m\. and 3:00 p\.m\. New York time|next operating day|same day processing of the wire payment|best-efforts basis' | sort -u
+  rg -oi '2025-03-20|8:00 a\.m\. and 3:00 p\.m\. New York time|next operating day|same day processing of the wire payment|best-efforts basis|redeem daily via USD or USDC|full redemption|at least .{0,8}250,000|sole discretion of Circle' | sort -u
 curl -fsSL https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors |
   rg -oi 'on the secondary market' | sort -u
 curl -fsSL https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl |
@@ -194,6 +214,8 @@ curl -fsSL https://developers.circle.com/tokenized/usyc/smart-contracts.md |
   rg -i 'ethereum.*(ee35f963|136471a34)'
 
 # USDY
+curl -fsSL https://docs.ondo.finance/general-access-products/usdy/eligibility.md |
+  rg 'US persons|Jurisdiction-Based Restrictions|know-your-customer'
 curl -fsSL https://docs.ondo.finance/general-access-products/usdy/basics.md |
   rg 'BVI|bank wire to non-US'
 curl -fsSL https://docs.ondo.finance/general-access-products/usdy/rate-limits.md |
@@ -205,7 +227,9 @@ curl -fsSL https://ondo.finance/blog/usdy-continuous-pricing |
 
 # OUSG
 curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md |
-  rg 'atomic transaction|4pm ET|next .*Business Day'
+  rg 'atomic transaction|4pm ET|next .*Business Day|minimum for instant redemptions'
+curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/investing.md |
+  rg 'minimum investment and redemption|drive.google.com/drive/folders'
 curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/technical.md |
   rg 'only available on mainnet Ethereum'
 curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/other.md |

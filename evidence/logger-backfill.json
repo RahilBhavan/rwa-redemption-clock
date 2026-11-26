@@ -24,6 +24,7 @@
         {
           "events": [
             {
+              "burn_bucket": "matched_direct",
               "from": "0x93358db73b6cd4b98d89c8f5f230e81a95c2643a",
               "fund": "OUSG",
               "kind": "burn",
@@ -37,6 +38,7 @@
                 "payout_minus_burn_blocks": 0,
                 "recipient": "0x44cea07ff231a66cf3689cf4e4e1cf9f831e3988",
                 "redeemer": "0x44cea07ff231a66cf3689cf4e4e1cf9f831e3988",
+                "route": "direct",
                 "shares_raw": 8522243054371910686893,
                 "usdc_raw": 999978967104
               },
@@ -160,6 +162,7 @@
         {
           "events": [
             {
+              "burn_bucket": "matched_direct",
               "from": "0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf",
               "fund": "USTB",
               "kind": "burn",
@@ -173,6 +176,7 @@
                 "payout_minus_burn_blocks": 0,
                 "recipient": "0xb677a382df95060fcf0f4fe6e43736f86c23d045",
                 "redeemer": "0xb677a382df95060fcf0f4fe6e43736f86c23d045",
+                "route": "direct",
                 "shares_raw": 53145062815,
                 "usdc_raw": 600000212582
               },
@@ -320,8 +324,28 @@
       "transactions": []
     }
   ],
+  "coverage": {
+    "complete": true,
+    "date_stop": null,
+    "first": {
+      "hash": "0xfe89081d2af4245258cad009b1ef6d1cbf5fe07d4d68c101b662ec1dced093f5",
+      "number": 26477920,
+      "parent_hash": "0xad563a4c8c48b35d8cea2f6993324ace476cb6f25468f058ae5e7e92d4b3b4e8",
+      "timestamp": 1795437923
+    },
+    "last": {
+      "hash": "0x2bae18bd8a1e6483d845dc11e7989ee86c4b14854c507a851050f6bbf629f0da",
+      "number": 26478319,
+      "parent_hash": "0x150a7d8397d5636fd75afadf290e1858e1c2e7f360e56601bb25854f133c06ca",
+      "timestamp": 1795442747
+    },
+    "stop_block_exclusive": 26478320
+  },
   "funds": {
     "OUSG": {
+      "burn_buckets": {
+        "matched_direct": 1
+      },
       "burns": 1,
       "matched_burns": 1,
       "mints": 0,
@@ -329,6 +353,9 @@
       "zero_to_zero": 0
     },
     "USTB": {
+      "burn_buckets": {
+        "matched_direct": 1
+      },
       "burns": 1,
       "matched_burns": 1,
       "mints": 0,
@@ -340,6 +367,6 @@
     "chain_id": 1,
     "from_block": 26477920,
     "through_block": 26478319,
-    "version": 1
+    "version": 2
   }
 }

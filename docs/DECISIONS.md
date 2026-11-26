@@ -13,3 +13,18 @@
 - Keep the BUIDL wire workflow distinct from the Circle purchase facility, the UniswapX trade route and the newer Ethena-supported stablecoin exchange. Use the March 2025 distributor submission for the dated wire cutoff. Record launch evidence and leave current wallet access and capacities unmeasured.
 - Preserve three kinds of counts. The documentary review has six products. The purposive receipt gate has six named receipts, with three matches across two products and three controls. The finalized backfill has two burn logs across the two scanned products within 400 shared blocks, including the repeated OUSG receipt. Keep the separate logger spot checks outside those denominators.
 - Use the FEDS Note's March 2023 USDC case as motivation for distinguishing direct redemption from secondary trading. Keep the verified GENIUS effective date in source context, with no publication rationale tied to redemption terms or year-end timing.
+
+### Sonnet review and single repair at a3c42da
+
+| Finding | Disposition |
+| --- | --- |
+| Direct-only USTB matching missed real routed payouts. | Authenticate the RedemptionIdle emitter and require a uniquely isolated, ordered set of exact legs. Pin block 26,499,700 and test forged emitters, missing legs, multiple legs and recipient scope. Record only the manager-designated payee. Re-read all 16 burns in the review window using two public log feeds and full receipts, and pin the 5 direct, 10 routed and 1 standalone classifications. |
+| Supply burns can reflect bridging, book entry or administration. | Label known USTB markers and keep unresolved burns visible. Mark delayed settlement and payout attribution as unknown. Use a separately scoped November 30 UTC prewindow baseline, with calendar, sample-selection and causality limits. |
+| Zero block lag was implicit in the method. | State that same-transaction matching mechanically forces zero lag. Keep log order and request-to-payment delay separate. |
+| BUIDL’s dated submission also describes a minimum and USD/USDC exits. | Record $250,000 except on full redemption and daily USD/USDC wording. Keep the detailed USD wire clock and discretionary Circle purchase distinct. Date the draft and leave the primary USDC mechanism and private terms unresolved. |
+| Capture interruptions, deployment changes and completion needed operator checks. | Document runtime and manual catch-up capacity, add concrete registry and implementation checks, and derive offline completeness from stored coverage and date boundary evidence. Preserve v1 data and pin the separate v2 replay. |
+| OUSG and USDY access claims and draft counts needed tighter sourcing. | Verify $5,000 instant and $50,000 non-instant OUSG redemption minima, disclose the offering-folder sign-in and unverified terms, cite Ondo’s USDY eligibility policy, and use the exact named and contiguous sample counts in the drafts. |
+
+The seven named receipts, 1,850-block USTB audit and 400-block replay are separate views with identified overlaps. The routed receipt and selected burn window extend the study without changing its two-fund existence gate. No additional review round was opened.
+
+Repair verification re-read the routed receipt, its historical runtime and explorer source pins, both window endpoints’ deployment state and the selected window’s 16 receipts. A fresh one-block v2 scan completed with the expected routed payee. Reclassifying the preserved local 400-block receipts produced a byte-identical v2 report. The offline receipt gate and targeted tests passed. The full suite and fresh 400-block replay did not complete in the initial rerun.

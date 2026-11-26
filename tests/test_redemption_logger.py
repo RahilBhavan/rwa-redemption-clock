@@ -9,8 +9,8 @@ from scripts.kill_test import EVIDENCE, OUSG, TRANSFER, ZERO, indexed
 
 
 CASES = json.loads(EVIDENCE.read_text())
-BLOCKS = {"version": 1, "chain_id": 1, "from_block": 1, "through_block": 7}
-DATES = {"version": 1, "chain_id": 1, "from_timestamp": 120, "before_timestamp": 180}
+BLOCKS = {"version": logger.SCHEMA_VERSION, "chain_id": 1, "from_block": 1, "through_block": 7}
+DATES = {"version": logger.SCHEMA_VERSION, "chain_id": 1, "from_timestamp": 120, "before_timestamp": 180}
 
 
 def hash_for(number):
@@ -93,6 +93,7 @@ class LoggerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "simulated RPC failure"):
             logger.scan(self.db, BLOCKS, 2, 12)
         self.assertEqual(logger.report(self.db)["blocks_scanned"], 2)
+        self.assertFalse(logger.report(self.db)["coverage"]["complete"])
         self.chain.fail_range = None
         status = logger.scan(self.db, BLOCKS, 2, 12)
         self.assertEqual(status["state"], "waiting_for_finality")
@@ -106,10 +107,11 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual([(c["first"]["number"], c["last"]["number"]) for c in result["chunks"]],
                          [(1, 2), (3, 4), (5, 6), (7, 7)])
         self.assertEqual(result["funds"]["OUSG"],
-                         dict(mints=1, burns=1, matched_burns=1, unmatched_burns=0, zero_to_zero=0))
+                         dict(mints=1, burns=1, matched_burns=1, unmatched_burns=0, zero_to_zero=0,
+                              burn_buckets={"matched_direct": 1}))
         self.assertEqual(result["funds"]["USTB"]["unmatched_burns"], 1)
-        self.assertIn("outside the two direct instant routes",
-                      result["chunks"][2]["transactions"][0]["events"][0]["unmatched"])
+        self.assertEqual(result["funds"]["USTB"]["burn_buckets"], {"standalone_offchain_redeem": 1})
+        self.assertTrue(result["coverage"]["complete"])
         self.assertEqual(logger.scan(self.db, BLOCKS, 2, 12)["committed_chunks"], 0)
         self.assertEqual(logger.report(self.db), result)
 
@@ -119,11 +121,19 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(logger.scan(self.db, DATES, 4, 12)["state"], "waiting_for_start")
         self.chain.finalized = [4, 7]
         self.assertEqual(logger.scan(self.db, DATES, 4, 12)["state"], "waiting_for_finality")
+        self.assertFalse(logger.report(self.db)["coverage"]["complete"])
         self.chain.finalized = [7, 7]
+        self.assertEqual(logger.scan(self.db, DATES, 1, 1)["state"], "batch_limit")
+        partial = logger.report(self.db)["coverage"]
+        self.assertEqual(partial["stop_block_exclusive"], 7)
+        self.assertFalse(partial["complete"])
         status = logger.scan(self.db, DATES, 4, 12)
         self.assertEqual(status["state"], "complete")
         self.assertEqual(status["stop_block_exclusive"], 7)
         self.assertEqual(logger.report(self.db)["blocks_scanned"], 5)
+        coverage = logger.report(self.db)["coverage"]
+        self.assertTrue(coverage["complete"])
+        self.assertEqual(coverage["date_stop"]["previous"], coverage["last"])
         self.assertEqual(logger.scan(self.db, DATES, 4, 12)["committed_chunks"], 0)
 
     def test_date_boundary_at_exact_timestamp(self):
@@ -182,6 +192,62 @@ class LoggerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checkpoint advanced"):
             logger.commit_chunk(self.db, chunk, None)
         self.assertEqual(logger.report(self.db)["blocks_scanned"], 2)
+
+    def test_legacy_database_is_preserved(self):
+        self.db.execute("CREATE TABLE scope (id INTEGER PRIMARY KEY, config TEXT NOT NULL)")
+        legacy = (1, json.dumps({**BLOCKS, "version": 1}))
+        self.db.execute("INSERT INTO scope VALUES (?, ?)", legacy)
+        self.db.commit()
+        with self.assertRaisesRegex(ValueError, "use a fresh v2 database"):
+            logger.report(self.db)
+        with self.assertRaisesRegex(ValueError, "use a fresh v2 database"):
+            logger.bind_window(self.db, BLOCKS)
+        self.assertEqual(self.db.execute("SELECT * FROM scope").fetchone(), legacy)
+        self.assertEqual(self.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall(),
+                         [("scope",)])
+
+    def test_date_window_with_no_blocks_can_complete(self):
+        window = {**DATES, "from_timestamp": 101, "before_timestamp": 111}
+        logger.bind_window(self.db, window)
+        self.assertEqual(logger.scan(self.db, window, 10, 1)["state"], "complete")
+        report = logger.report(self.db)
+        self.assertEqual(report["blocks_scanned"], 0)
+        self.assertTrue(report["coverage"]["complete"])
+
+    def test_standalone_marker_does_not_identify_transfer_to_book_entry_as_redemption(self):
+        receipt = copy.deepcopy(CASES["ustb-offchain"]["receipt"])
+        burn = logger.supply_event(receipt["logs"][0])
+        receipt["input"] = "0xa9059cbb" + indexed(receipt["to"])[2:] + receipt["input"][10:]
+        self.assertEqual(logger.burn_bucket(burn, receipt), "book_entry")
+        receipt["to"] = receipt["from"]
+        self.assertEqual(logger.burn_bucket(burn, receipt), "offchain_redeem_or_book_entry")
+
+    def test_bridge_and_admin_markers_classify_supply_change(self):
+        receipt = copy.deepcopy(CASES["ustb-offchain"]["receipt"])
+        burn_log, marker = receipt["logs"]
+        burn = logger.supply_event(burn_log)
+        marker["topics"][0] = logger.ADMIN_BURN
+        self.assertEqual(logger.burn_bucket(burn, receipt), "admin_burn")
+        burner = indexed(burn["from"])
+        marker["topics"] = [logger.BRIDGE, burner, indexed(ZERO)]
+        for chain_id, bucket in ((0, "book_entry"), (137, "bridge")):
+            with self.subTest(chain_id=chain_id):
+                marker["data"] = burner + f"{burn['shares_raw']:064x}{128:064x}{chain_id:064x}{0:064x}"
+                self.assertEqual(logger.burn_bucket(burn, receipt), bucket)
+
+    def test_scan_records_routed_manager_recipient(self):
+        receipt = copy.deepcopy(CASES["ustb-routed"]["receipt"])
+        receipt.update(block=7, block_hash=hash_for(7))
+        self.chain.receipts[receipt["hash"]] = receipt
+        logger.bind_window(self.db, BLOCKS)
+        logger.scan(self.db, BLOCKS, 7, 1)
+        report = logger.report(self.db)
+        transaction = report["chunks"][0]["transactions"][-1]
+        event, = transaction["events"]
+        self.assertEqual(event["burn_bucket"], "matched_routed")
+        self.assertEqual(event["payout"]["recipient"], CASES["ustb-routed"]["expected"]["recipient"])
+        self.assertEqual(report["funds"]["USTB"]["burn_buckets"],
+                         {"matched_routed": 1, "standalone_offchain_redeem": 1})
 
 
 if __name__ == "__main__":
