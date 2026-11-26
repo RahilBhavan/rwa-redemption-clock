@@ -34,3 +34,34 @@ The matcher rejects the three pinned transaction controls. Mutation tests also r
 ## Search limits
 
 The live check covers the six named receipts, plus the two 21-block event windows in [Method](METHOD.md). USTB's second receipt checks the other supported call and counts toward the same fund. Standard and non-Ethereum routes and the other named candidates (BUIDL primary, BENJI, USDY, USYC) were outside the search once the two-fund gate passed. The evidence supports no conclusion about whether their primary payouts can be matched.
+
+## Manual logger spot checks
+
+The 50-block finalized scan of **26,501,100–26,501,149** found one USTB burn, zero OUSG burns and zero mints across both tokens. It retained the standalone USTB burn at block 26,501,128, log 504, as one unmatched USTB burn. Its receipt and 5,391.263686-share amount appear in [False matches](#false-matches). The logger records the reason as `outside the two direct instant routes`.
+
+```sh
+python -m scripts.redemption_logger scan --db data/logger-offchain-replay.sqlite3 \
+  --from-block 26501100 --through-block 26501149
+python -m scripts.redemption_logger report --db data/logger-offchain-replay.sqlite3
+```
+
+The UTC date parser and finalized boundary search were exercised live with `--from-date 2026-11-23 --before-date 2026-11-24 --chunk-size 1 --max-chunks 1`. The first eligible block was 26,474,106 and the exclusive stop was 26,481,282. A live run of the actual year-end bounds on November 26 found the start still ahead of finality and committed zero chunks.
+
+The separate 30-block scan of **26,500,150–26,500,179** found one USTB mint at block 26,500,165, log 1337, and zero burns across either token. Replay with `--from-block 26500150 --through-block 26500179` and a fresh database.
+
+## Pinned contiguous backfill
+
+**Onchain fact.** The pinned sample covers **400 consecutive finalized Ethereum blocks**, 26,477,920–26,478,319 inclusive, from **2026-11-23 12:45:23 to 14:05:47 UTC**. The range begins ten blocks before the previously selected OUSG example. dRPC and BlockPI agreed on the supply logs for all four chunks, three of which were empty. The final pin is the completed prefix of an initial 1,200-block scan request. See [replay commands](METHOD.md#replay-the-pinned-historical-backfill) and the [JSON pin](../evidence/logger-backfill.json).
+
+| Fund | Blocks scanned | Mint logs | Burn logs | Matched burns | Unmatched burns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OUSG | 400 | 0 | 1 | 1 | 0 |
+| USTB | 400 | 0 | 1 | 1 | 0 |
+
+The OUSG burn is the case above. The [additional USTB receipt](https://eth.blockscout.com/tx/0xf9d94e0e303e793faab0a82764ae93444e583f6d6b52ee5af7b6d441afb7e233) at block **26,477,933**, 12:47:59 UTC, burned **53,145.062815 USTB** at log **847**. USDC log **846** paid **600,000.212582 USDC** from RedemptionIdle to the entitled recipient `0xb677a382df95060fcf0f4fe6e43736f86c23d045`. Flashbots returned both burns on a per-fund transfer scan of the first 50 blocks. PublicNode independently returned the burn and payout log payloads in both receipts. See [independent checks](SOURCES.md#logger-rpc-and-independent-checks).
+
+**Arithmetic.** The match denominator is the two burn logs in the shared 400-block window. Both matched payouts differ from their burns by zero blocks and zero seconds at block-timestamp resolution. The OUSG payout is six log indices after its burn. The USTB payout precedes its burn by one log index.
+
+**Issuer statements and offering terms.** The instant mechanics are the same issuer-documented routes described above. Governing terms for the specific investors remain outside this slice.
+
+**Interpretation.** This is a seeded engineering sample with two burn events. Its coverage verifies this interval's filtered ledger evidence. A population match rate, redemption delay distribution, and year-end performance remain unmeasured.

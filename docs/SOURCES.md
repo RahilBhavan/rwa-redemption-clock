@@ -65,3 +65,59 @@ curl -fsSL "$contracts/0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c" |
   jq -r '.source_code' |
   rg -n -A6 'function offchainRedeem\(uint256 amount\) external virtual'
 ```
+
+## Logger RPC and independent checks
+
+Accessed 2026-11-26 UTC.
+
+| Source | Role and observation |
+| --- | --- |
+| [Ethereum JSON-RPC API](https://ethereum.org/developers/docs/apis/json-rpc/) | Primary technical reference for `finalized`, block/receipt lookups and positional `eth_getLogs` topics. |
+| [dRPC Ethereum RPC](https://eth.drpc.org), [BlockPI Ethereum RPC](https://ethereum.public.blockpi.network/v1/rpc/public) | Public delivery of primary ledger data. Both supplied finalized headers, historical block pins, and the matching mint/burn log sets. dRPC supplied the full transaction and receipt used for classification. dRPC rejected trial ranges of 512 blocks and larger, and accepted the 100-block production chunks. |
+| [Flashbots Ethereum Protect RPC](https://rpc.flashbots.net), [PublicNode Ethereum RPC](https://ethereum-rpc.publicnode.com) | Public delivery of primary ledger data for spot checks. Flashbots served separate 50-block all-`Transfer` reads by fund. PublicNode served individual receipts for the two burns from those reads. PublicNode returned HTTP 403 for historical range logs. The checks below use read methods only. |
+
+Run from the repository root. This spot check scans the first 50 pinned blocks per token using only the `Transfer` signature in the RPC filter. It filters zero addresses locally and checks the selected raw receipt logs against the pinned payload without invoking the logger or payout classifier.
+
+```sh
+python - <<'PY'
+import json
+from pathlib import Path
+from scripts.kill_test import OUSG, USTB, PUBLICNODE, TRANSFER, ZERO, indexed, rpc
+
+pin = json.loads(Path("evidence/logger-backfill.json").read_text())
+first, last = 26477920, 26477969
+expected = {}
+for chunk in pin["chunks"]:
+    for transaction in chunk["transactions"]:
+        receipt = transaction["receipt"]
+        if first <= receipt["block"] <= last:
+            for event in transaction["events"]:
+                key = (receipt["block"], event["log_index"], receipt["hash"])
+                expected[key] = (receipt, event)
+
+observed = set()
+for token in (OUSG, USTB):
+    logs = rpc("https://rpc.flashbots.net", "eth_getLogs", {
+        "address": token, "fromBlock": hex(first), "toBlock": hex(last),
+        "topics": [TRANSFER],
+    })
+    for log in logs:
+        if indexed(ZERO) not in log["topics"][1:3]:
+            continue
+        key = (int(log["blockNumber"], 16), int(log["logIndex"], 16), log["transactionHash"])
+        assert key not in observed, key
+        observed.add(key)
+        receipt, event = expected[key]
+        raw = rpc(PUBLICNODE, "eth_getTransactionReceipt", receipt["hash"])
+        assert raw["blockHash"] == log["blockHash"] == receipt["block_hash"]
+        assert raw["status"] == "0x1"
+        indices = {event["log_index"], event["payout"]["payout_log"]}
+        pinned = [(entry["index"], entry["address"], entry["topics"], entry["data"])
+                  for entry in receipt["logs"] if entry["index"] in indices]
+        live = [(int(entry["logIndex"], 16), entry["address"], entry["topics"], entry["data"])
+                for entry in raw["logs"] if int(entry["logIndex"], 16) in indices]
+        assert live == pinned
+        print(event["fund"], key[0], key[2], [entry[0] for entry in live])
+assert observed == set(expected)
+PY
+```

@@ -51,3 +51,49 @@ python scripts/kill_test.py --live --case ousg-subscribe
 ```
 
 This matcher covers successful direct calls on the two observed implementations. Relayed calls, routers as entry points, rebasing wrappers, other assets or chains, standard and batched redemptions, aborted attempts, account-level fiat settlement and upstream funding settlement require separate evidence. A burn or a USDC transfer alone is insufficient.
+
+## Manual finalized logger
+
+The logger queries the two share-token addresses above on Ethereum mainnet. It includes every ERC-20 `Transfer` with a zero sender (mint) or zero recipient (burn) in the scanned interval, independent of the transaction target. A zero-to-zero event, if observed, appears once in its own bucket. Counts use log events, including multiple events in a transaction. Mints describe share issuance. Each burn is tested against the existing direct receipt classifier, and only the specific fund and burn log identified by that classifier receive a matched payout. Other burns carry the classifier's rejection reason or a reason identifying an additional burn in a matched receipt. An unmatched row means the supported rule found no payout for that burn. Cash settlement, deferred USDC, unsupported routes and parser or contract changes can all affect this bucket.
+
+Each invocation snapshots the lower of dRPC's and BlockPI's Ethereum `finalized` heights and verifies the hash there with both. It scans inclusive block chunks of at most 100 blocks. Each provider answers separate mint and burn filters, including for empty chunks. Normalized results must agree. For each discovered transaction, the full receipt and transaction input are checked against an agreed block header and the complete set of share supply logs in that receipt. The logger also verifies that each new chunk's first block extends the preceding checkpoint. See [Sources](SOURCES.md#logger-rpc-and-independent-checks).
+
+A SQLite database binds to one chain, scan window and schema version. A single transaction commits each chunk's coverage (including empty coverage), boundary block hashes and timestamps, receipts, classified events and checkpoint. A failed request, malformed evidence, provider disagreement, or stale concurrent write stops the invocation. Earlier chunks persist, and rerunning the same command resumes from the first uncommitted block. A completed repeat commits zero chunks. Provider agreement is the coverage check. Providers can share infrastructure or both omit the same data, and free historical availability can change. The export is an evidence record based on these reads, with no receipt-trie proof.
+
+`scan` reports its finalized head, committed chunk count and state. `batch_limit` means eligible blocks remain and the same command can continue. `waiting_for_start` and `waiting_for_finality` mean the desired blocks are still ahead of the agreed finalized head. `complete` means the entire specified range is covered. `report` reads the database offline and exports ordered chunk evidence and per-fund mint, burn, match and unmatched counts. The block count and burn counts supply the distinct coverage and classification denominators.
+
+### Replay the pinned historical backfill
+
+The window is inclusive blocks **26,477,920–26,478,319** (400 blocks). It starts ten blocks before the known OUSG case. It is a contiguous, deliberately selected sample for exercising the logger. Use a fresh output database to replay and keep the default chunk size to reproduce the same evidence boundaries.
+
+```sh
+python -m scripts.redemption_logger scan --db data/logger-replay.sqlite3 \
+  --from-block 26477920 --through-block 26478319 --max-chunks 2
+python -m scripts.redemption_logger scan --db data/logger-replay.sqlite3 \
+  --from-block 26477920 --through-block 26478319
+python -m scripts.redemption_logger report --db data/logger-replay.sqlite3 > data/logger-replay.json
+cmp evidence/logger-backfill.json data/logger-replay.json
+python -m scripts.redemption_logger scan --db data/logger-replay.sqlite3 \
+  --from-block 26477920 --through-block 26478319
+python -m unittest discover -s tests -v
+```
+
+The first invocation stops at the batch limit after 200 blocks, the second completes the remaining 200 blocks, and the last scan commits zero. The JSON pin includes the initial parent and every chunk's first and last block, plus each observed transaction's full log payload and classification. The [raw RPC spot checks](SOURCES.md#logger-rpc-and-independent-checks) verify selected events independently of the logger.
+
+### Manual year-end capture
+
+Run from the repository root. The boundaries are **2026-12-01 00:00 UTC inclusive** and **2027-01-08 00:00 UTC exclusive**, so all UTC block timestamps on January 7 are eligible. The logger searches block timestamps and checks the resulting boundary header and its predecessor. It can run before the window opens and will wait for finality in subsequent invocations.
+
+```sh
+python -m scripts.redemption_logger scan \
+  --db data/year-end-2026.sqlite3 --from-date 2026-12-01 --before-date 2027-01-08 \
+  --chunk-size 100 --max-chunks 12
+python -m scripts.redemption_logger report --db data/year-end-2026.sqlite3 > data/year-end-2026.json
+```
+
+Repeat the scan after an error or to catch up from `batch_limit`. Each run handles at most 1,200 blocks. After Jan 8 00:00 UTC, keep running manually until `complete` confirms the last eligible block is finalized and recorded. Keep the same database and bounds for the whole window.
+
+### Optional unattended capture
+
+Unattended execution requires separate owner approval.
+
