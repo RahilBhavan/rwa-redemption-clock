@@ -1,5 +1,15 @@
 # Method
 
+## Dated route comparison
+
+The [six-product table](RESULTS.md#six-product-route-comparison-as-of-2026-11-26) uses primary issuer, operator and regulator materials checked on 2026-11-26. Each [source row](SOURCES.md#six-product-source-mapping) lists the document version or access date, its role, the operative section and any material gap. A public prospectus supplies BENJI fund terms. Operating guides and dated announcements supply the public route descriptions for the other products. Current eligibility, agreement versions, balances, account acceptance and third-party capacity were outside the observation. A contract registry identifies a deployment without showing activity.
+
+Compare the request or token-delivery time against any official cutoff or NAV cycle. Track the fund or agent's acceptance, the token burn and investor-facing payout as separate events. A stated wire-processing day measures the stated operator action. A receipt proves a stablecoin credit only when the asset, payer, recipient and redemption are linked. A counterparty's purchase of shares measures the liquidity trade even if the buyer later redeems those shares separately. Treasury sales, liquidity-provider reimbursement and bank credits use separate records.
+
+Only OUSG and USTB Ethereum addresses enter the existing receipt classifier and logger below. BENJI's issuer registry, Circle's USYC Teller registry and Ondo's USDY InstantManager registry give documentary leads for unmeasured routes. BUIDL's described redemption-wallet transfer and primary wire would require agent or bank records for settlement attribution. All four unmeasured products lack a receipt denominator here.
+
+Keep the selected kill-test receipts, narrow discovery windows, finalized backfill and separate logger spot checks scoped to their own denominators. The OUSG positive example repeats in the 400-block backfill. The offchain USTB control repeats in the 50-block spot check. Neither pair counts twice as independent evidence. See [Results](RESULTS.md) for the counts and bounds.
+
 ## Historical kill test
 
 The gate asks whether two distinct funds have an identifiable primary redemption in which the investor's shares are burned and the corresponding payout reaches the entitled onchain recipient. This slice tests direct USDC redemptions on Ethereum mainnet (chain ID 1).

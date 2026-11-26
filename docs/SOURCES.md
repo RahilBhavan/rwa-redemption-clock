@@ -121,3 +121,112 @@ for token in (OUSG, USTB):
 assert observed == set(expected)
 PY
 ```
+
+## Six-product source mapping
+
+Read 2026-11-26 UTC. Each subsection maps to the corresponding [results row](RESULTS.md#six-product-route-comparison-as-of-2026-11-26). Quoted search markers in the commands locate the relevant passages. Undated guides describe operations at the time of access. Launch statements establish the operator's description at launch.
+
+### BENJI
+
+- **Public fund terms.** Franklin Templeton's [Aug. 1, 2026 EDGAR prospectus](https://www.sec.gov/Archives/edgar/data/1786958/000165558926000970/c485bpos.htm), also available as the [issuer PDF](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). Read printed pp. 36–37 (Selling Shares), 42–43 (Calculating Share Price) and 44–45 (Additional Policies). These pin request entry, normal business-day processing, next computed NAV, normal close, payment rail and timing, and exceptions. The PDF identifies itself as `9001 P 08/26`. SHA-256 of the served PDF: `93e2fe9eb41bea0186ad0c233a156a866ecdd0126858bee1ca5f13f8d23155d8`.
+- **Issuer and registry.** [Franklin USDC conversion launch](https://www.franklintempleton.com/press-releases/news-room/2024/franklin-templeton-enables-usdc-conversions-on-benji-investments-platform), 2024-06-06, describes eligibility and Zero Hash conversion of USD proceeds. The undated [Benji DevHub contract registry](https://digitalassets.franklintempleton.com/benji/benji-contracts/) identifies Ethereum BENJI as `0xFA77edca23Da53456c26BFe6b87C38Ef3dc7Da19`. The prospectus separately describes the transfer agent's blockchain-integrated record and its ability to correct it.
+
+### BUIDL
+
+- **Distributor description.** Securitize Markets' [2025-03-20 updated STEP submission, post 3](https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652/3), questions 7, 9 and 11. Primary for the distributor's stated workflow. Includes the redemption-wallet transfer, the agent's finality and recordkeeping conditions, cutoff, wire processing and account-of-record payment, and limited/discretionary Circle access. The submission names the PPM and signed subscriptions. Their current text was outside the public evidence checked. The [public Form D/A filing index](https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/0002013810-26-000002-index.htm) identifies the issuer and exempt offering. It supplies no wire terms. SHA-256 of post 3's decoded `cooked` HTML plus the newline emitted by `jq -r`: `749510201e5bf53e5d01aa219ece56f28a97373423ec27df6ccc8f56454a525e`.
+- **Route operators.** [Circle's 2024-04-11 facility announcement](https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors) identifies a secondary purchase. [Uniswap Labs and Securitize's 2026-02-11 release](https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl) identifies bilateral RFQ trades for whitelisted parties. [Securitize and Ethena's 2026-11-12 launch](https://investors.securitize.io/news/news-details/2026/Securitize-and-Ethena-Launch-100-Million-Liquidity-Facility-for-BlackRocks-BUIDL/) ([issuer-issued distribution copy](https://www.prnewswire.com/news-releases/securitize-and-ethena-launch-100-million-liquidity-facility-for-blackrocks-buidl-302937776.html)) describes two-way, around-the-clock exchange between BUIDL and supported stablecoins, subject to capacity and availability. The launch describes the exchange leg. It provides no evidence of a separate fund-level burn or underlying liquidation.
+
+### USYC
+
+- **Issuer timing and access.** [Circle USYC FAQ](https://www.circle.com/usyc), undated, sections on speed below and above capacity, currency and eligibility. Capacity tiers are stated operations. The page directs readers to request fund documentation. [Circle's 2025-10-01 Solana launch](https://www.circle.com/blog/usyc-now-available-on-solana) independently records both approximate timing tiers in its integration guidance. [Circle redemption support](https://help.circle.com/support/en/usyc-subscription-redemption-and-functionality-explained?id=kb_article_view&sysparm_article=KB0010561) describes permissioned wallets, the administrator's register and Teller liquidity, and places the 2 p.m. EST cutoff under manual subscriptions.
+- **Route and registry.** [Circle's Teller quickstart](https://developers.circle.com/tokenized/usyc/subscribe-and-redeem.md) identifies `redeem(uint256,address,address)` with distinct receiver and holding-account fields in its testnet example. The [mainnet registry](https://developers.circle.com/tokenized/usyc/smart-contracts.md) pins the Ethereum token `0x136471a34f6ef19fE571EFFC1CA711fdb8E49f2b` and Teller `0xeE35F963BFC71b51eC95147f26c030D674ea30e6` and lists separate BSC/Ethereum Cross Chain Tellers. Registry SHA-256: `2e7164e768eaf3a8ffcef90021ce53364224d4b98904cadea7df41c652d6f425`.
+
+### USDY
+
+- **Issuer timing, rail and terms scope.** [USDY Basics](https://docs.ondo.finance/general-access-products/usdy/basics.md), under Redeeming, distinguishes the legacy LLC non-US wire from the BVI issuer's USDC route. SHA-256: `836aefa238f2ff5f262a314d15bbec1c33553e0432cb15131a0442b67f9c5f7b`. [USDY Important Notes](https://docs.ondo.finance/general-access-products/usdy/important-notes.md) identifies the current BVI issuer. The [2026-11-03 continuous-pricing announcement](https://ondo.finance/blog/usdy-continuous-pricing) confirms instant route access subject to downtime. The [Rate Limits page](https://docs.ondo.finance/general-access-products/usdy/rate-limits.md) ties instant capacity to ready liquidity and lists manual and sunsetting networks. SHA-256: `09969e3b793dc600a93e7eadfb13e6d9be6fc763e92f71febdd35a72c8f43a00`.
+- **Route and registry.** [InstantManager integration](https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md) identifies required registry enrollment, the `redeem` call, and the network-specific payout assets. SHA-256: `98bf98faad0a5c95f3700f148d8ece3cf9f98edf1db3e39bd14395679532443d`. [Ondo's contract registry](https://docs.ondo.finance/addresses.md#usdy) pins Ethereum USDY `0x96F6eF951840721AdBF46Ac996b59E0235CB985C` and USDY_InstantManager `0xa42613C243b67BF6194Ac327795b926B4b491f15`, and labels the old USDYManager deprecated.
+- **Legal search limits.** The [2024 LLC application](https://forum.arbitrum.foundation/t/ondo-finance-usdy-llc-step-application/23593) is a primary historical operating statement. Its five-business-day wire processing description is tied to receipt of both a request and valid wire instructions at the time. The current USDY Basics guide supplies no corresponding timeline. The [public BVI base prospectus dated Nov. 11, 2025](https://www.mfsa.mt/wp-content/uploads/2025/12/Ondo-Global-Markets-BVI-Limited-Base-Prospectus-Document-dated-11-November-2025.pdf) did not identify USDY in the text checked. USDY-specific offering and legacy agreement timing remain unresolved.
+
+### OUSG
+
+- **Issuer timing and access.** [Overview](https://docs.ondo.finance/qualified-access-products/ousg/overview.md) gives the instant access schedule. [Technical](https://docs.ondo.finance/qualified-access-products/ousg/technical.md) restricts the documented instant deployment to Ethereum mainnet. Technical SHA-256: `717f0765003937ae50c4be019ef10a8442cdab1ab6d590a814d0c6e80efb6ba1`. [Redeeming](https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md), [Instant Limits](https://docs.ondo.finance/qualified-access-products/ousg/instant-limits.md) and [Other](https://docs.ondo.finance/qualified-access-products/ousg/other.md#what-is-a-business-day) pin atomic USDC, liquidity and caps, 4 p.m. ET standard timing, and NYSE business days.
+- **Offering and receipt.** [Important Notes](https://docs.ondo.finance/qualified-access-products/ousg/important-notes.md) describes eligibility and points to separate offering documents. [Ondo I LP's Form D/A](https://www.sec.gov/Archives/edgar/data/1957431/000195743125000001/xslFormDX01/primary_doc.xml) identifies the private offering, with redemption terms unverified. See [registry, implementation and receipt sources](#code-and-chain) and [pinned replay](METHOD.md#reproduce) for the observed route.
+
+### USTB
+
+- **Manager and transfer agent.** [Invesco's product page](https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html) identifies the current fund and its USD/USDC rails. Superstate's [Invesco USTB guide](https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md) supplies the 1 p.m. ET USD cutoff, immediate USDC subject to liquidity including non-business days, supported networks, and location of fund documents in its portal. Guide SHA-256: `39cae020358022bd38a691d17cb3576cc36962641961943f56f8a405e6d37456`.
+- **Mechanics and terms status.** The [redeem guide](https://docs.superstate.com/investors/tokenized-funds/redeem.md), [contract guide](https://docs.superstate.com/investors/smart-contracts.md) and [public risk disclosures](https://superstate.com/assets/ustb#disclaimers) distinguish portal destination and regular initiation from the Ethereum protocol payout. The risk disclosure describes the affiliated liquidity facility and dynamic limits and refers to the offering memorandum. See [historical code and receipts](#code-and-chain).
+
+### Framing
+
+- **Research.** [Du, Sonawane and Watsky, FEDS Note, 2025-12-17](https://www.federalreserve.gov/econres/notes/feds-notes/in-the-shadow-of-bank-run-lessons-from-the-silicon-valley-bank-failure-and-its-impact-on-stablecoins-20251217.html), Summary and §1. Primary staff analysis of the March 2023 USDC event. It distinguishes the weekend suspension of primary operations, the Sunday backstop announcement while primary markets were closed, and Monday redemption processing. This project uses the distinction as an analogy.
+- **Regulatory date.** [OCC final rule, 91 FR 67000, published 2026-10-23](https://www.govinfo.gov/content/pkg/FR-2026-10-23/html/2026-21706.htm), DATES and §III, gives Jan. 18, 2027 for the Act and the OCC implementing rule. [Pub. L. 119-27 §20](https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf) states the effective-date formula. The OCC rule concerns payment stablecoins and related activities under its jurisdiction. The date supplies no timing premise for this redemption comparison.
+
+## Six-product source checks
+
+Run from the repo root with `curl`, `rg`, `jq` and Poppler's `pdftotext`. Use `set -o pipefail` in Bash to surface fetch failures. HTML commands print short text markers. The linked sections above supply the surrounding conditions. The SEC filing, Franklin's conversion announcement and Circle's product FAQ were checked in the web reader. These commands use Franklin's prospectus PDF of the same date and Circle's own launch guidance for independent reads of the corresponding terms and timing tiers.
+
+```bash
+# BENJI
+curl -fsSL https://www.franklintempleton.com/forms-literature/download-preview/9001-P |
+  pdftotext -layout - - |
+  rg -i 'Prospectus August 1, 2026|normal business hours|within seven days|ACH or Fed Wire|next business day|normally closes for business'
+curl -fsSL https://digitalassets.franklintempleton.com/benji/benji-contracts/ |
+  rg -oi '0xFA77edca23Da53456c26BFe6b87C38Ef3dc7Da19' | sort -u
+
+# BUIDL
+curl -fsSL https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652.json |
+  jq -r '.post_stream.posts[] | select(.post_number == 3) | .created_at, .cooked' |
+  rg -oi '2025-03-20|8:00 a\.m\. and 3:00 p\.m\. New York time|next operating day|same day processing of the wire payment|best-efforts basis' | sort -u
+curl -fsSL https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors |
+  rg -oi 'on the secondary market' | sort -u
+curl -fsSL https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl |
+  rg -oi 'swap BUIDL bilaterally' | sort -u
+curl -fsSL https://www.prnewswire.com/news-releases/securitize-and-ethena-launch-100-million-liquidity-facility-for-blackrocks-buidl-302937776.html |
+  rg -oi 'facility now live|supported stablecoins|subject to facility terms, capacity and availability' | sort -u
+
+# USYC
+curl -fsSL https://www.circle.com/blog/usyc-now-available-on-solana |
+  rg -oi 'within a block|T\+0 or T\+1' | sort -u
+curl -fsSL https://developers.circle.com/tokenized/usyc/subscribe-and-redeem.md |
+  rg 'function redeem\(|handles USYC subscriptions'
+curl -fsSL https://developers.circle.com/tokenized/usyc/smart-contracts.md |
+  rg -i 'ethereum.*(ee35f963|136471a34)'
+
+# USDY
+curl -fsSL https://docs.ondo.finance/general-access-products/usdy/basics.md |
+  rg 'BVI|bank wire to non-US'
+curl -fsSL https://docs.ondo.finance/general-access-products/usdy/rate-limits.md |
+  rg 'Instant networks|Manual networks|Ethereum|BSC|Tempo|sunset|available onchain liquidity'
+curl -fsSL https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md |
+  rg 'OndoIDRegistry|USDC on Ethereum|Rate limits and minimums'
+curl -fsSL https://ondo.finance/blog/usdy-continuous-pricing |
+  rg -oi 'datePublished.{0,32}|scheduled maintenance and other occasional downtimes' | sort -u
+
+# OUSG
+curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md |
+  rg 'atomic transaction|4pm ET|next .*Business Day'
+curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/technical.md |
+  rg 'only available on mainnet Ethereum'
+curl -fsSL https://docs.ondo.finance/qualified-access-products/ousg/other.md |
+  rg 'New York Stock Exchange is open'
+python scripts/kill_test.py --case ousg
+
+# USTB
+curl -fsSL https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md |
+  rg 'before 1pm ET|available liquidity|Fund documents'
+curl -fsSL https://docs.superstate.com/investors/tokenized-funds/redeem.md |
+  rg 'offchainRedeem|USD|USDC'
+curl -fsSL https://docs.superstate.com/investors/smart-contracts.md |
+  rg -i 'receive usdc in one transaction|4c21b757'
+python scripts/kill_test.py --case ustb
+python scripts/kill_test.py --case ustb-default
+python scripts/kill_test.py --case ustb-offchain
+```
+
+```bash
+curl -fsSL https://www.federalreserve.gov/econres/notes/feds-notes/in-the-shadow-of-bank-run-lessons-from-the-silicon-valley-bank-failure-and-its-impact-on-stablecoins-20251217.html |
+  rg -oi 'December 17, 2025|recovered sharply after the backstop announcement|began processing redemptions on Monday' | sort -u
+curl -fsSL https://www.govinfo.gov/content/pkg/FR-2026-10-23/html/2026-21706.htm |
+  rg -ao 'DATES: The final rule is effective on January 18, 2027|18 months after enactment|120 days after' | sort -u
+```
