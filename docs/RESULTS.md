@@ -1,5 +1,7 @@
 # Results
 
+**Editorial hold.** The same-transaction counts reproduce. A later review found recurring exact-value credits to a different wallet. The same-wallet search missed these and its seven-hour candidate is superseded. Wallet ownership and legal settlement remain unverified. Hold the drafts pending correction. [Round-two evidence](QUALITY.md)
+
 ## Reviewer-window payout share
 
 In **Ethereum blocks 26,485,000–26,492,199 inclusive** (November 24, 2026, 12:24:35 to November 25, 12:28:59 UTC), **11 of 22 USTB burn logs** had an attributable same-transaction USDC payment from the manager. They account for **127,956.338433 of 2,400,975.616970 burned shares, or 5.329%**. One payment was direct and ten went to an intermediary. The purpose and settlement of the remaining burns can differ by bucket.

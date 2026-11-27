@@ -1,5 +1,9 @@
 # Redemption clock handoff · November 27, 2026 UTC
 
+**PARTLY DONE · Published; quality loop closed at 4/10.** The trend was 5 → 4. Round two reviewed published commit `ab2314f`. Its lower score triggered the required stop. The public repository contains the verified instant-route study and an operational logger. Seven agent-owned gaps remain. See the [review and fixes](docs/QUALITY.md) before using any draft.
+
+The reviewer found 15 standalone burns followed by cent-matching USDC credits to another wallet after 180–252 seconds (median 216). The matches are inferred from amounts and timing. Independent wallet identification and transaction-level attribution remain open. These observations supersede the same-wallet screen as the best lead for investigating delayed settlement. The large vault withdrawal also limits interpretation of the share-weighted headline. Rahil’s headline and posting decisions remain pending a corrected analysis.
+
 **DONE · Local round-one repair.** The lead result is that 11 of 22 USTB burn logs in the reviewer’s consecutive Ethereum blocks had an attributable same-transaction USDC payout. The 11 account for 5.329% of all burned shares in the window. Eleven other burns remain outside the same-transaction payout attribution, including a large burn with unresolved purpose. The separately selected window is included by count and shares for comparison. [Results and exact denominators](docs/RESULTS.md#reviewer-window-payout-share)
 
 The follow-up covered all six standalone burns in the pinned windows. It found a single credit within the amount screen, observed 7 h 22 m 36 s after one burn. The sender and transaction could not be linked to that redemption. Payout timing remains unknown for all six regular-route burns. The selected-window search is truncated at the November 27 cutoff. [Bounds, receipts and limits](docs/RESULTS.md#later-usdc-credits)

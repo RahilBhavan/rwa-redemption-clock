@@ -44,3 +44,7 @@ Repair verification re-read the routed receipt, its historical runtime and explo
 ## 2026-11-27 · Capture and licensing
 
 Rahil approved MIT for project code and confirmed that the parent thread installed the hourly capture timer. The guarded interval starts November 30 UTC to include the baseline. Each activation runs at minute 15 UTC with one-second accuracy, persistence disabled and a 55-minute timeout. The January 8 catch-up, verification and report remain manual.
+
+## 2026-11-27 · Quality loop stop
+
+Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops when the overall score fails to rise. This decline triggers that plateau rule. Seven agent-owned gaps and one time-owned gap remain. The [round-two review](QUALITY.md) records their evidence and fixes. No third round or additional research repair was run.

@@ -1,5 +1,7 @@
 # Redemption clock · X drafts
 
+**Editorial hold.** The same-transaction counts reproduce. A later review found recurring exact-value credits to a different wallet. The same-wallet search missed these and its seven-hour candidate is superseded. Wallet ownership and legal settlement remain unverified. Hold the drafts pending correction. [Round-two evidence](../docs/QUALITY.md)
+
 Text-only drafts. The evidence links point to the public repository and can go in the corresponding replies after the repair is published.
 
 ## What a burn reveals

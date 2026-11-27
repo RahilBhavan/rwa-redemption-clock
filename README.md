@@ -1,5 +1,7 @@
 # Redemption clock: USDC payouts were visible for 5.3% of USTB shares burned in a one-day sample
 
+**Editorial hold.** The same-transaction counts reproduce. A later review found recurring exact-value credits to a different wallet. The same-wallet search missed these and its seven-hour candidate is superseded. Wallet ownership and legal settlement remain unverified. Hold the drafts pending correction. [Round-two evidence](docs/QUALITY.md)
+
 On November 24–25, 2026, we could link **5.3% of burned USTB shares** on Ethereum to a USDC payout in the burn transaction. The other burns leave payout timing unknown and can include bookkeeping. [Window, denominator and evidence](docs/RESULTS.md#reviewer-window-payout-share)
 
 ![Of seven selected Ethereum receipts checked on November 26, 2026, four paired a burn with a USDC payout in the same transaction, across OUSG and USTB. The sample cannot estimate payout rates or delays.](evidence/receipt-matches.png)
