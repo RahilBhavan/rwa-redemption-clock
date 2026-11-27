@@ -43,6 +43,8 @@ See [Method](docs/METHOD.md#manual-finalized-logger) for the bounded logger repl
 
 ## Documentation
 
+[Public repository](https://github.com/RahilBhavan/rwa-redemption-clock)
+
 - [Documentation index](docs/README.md) lists the research and review records.
 - [Method](docs/METHOD.md) explains the matching rules, pinned windows and logger commands.
 - [Results](docs/RESULTS.md) reports the findings and evidence limits.

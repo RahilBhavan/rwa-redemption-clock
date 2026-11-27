@@ -25,6 +25,6 @@ Rahil selected MIT for the project code. Third-party material retains its own te
 
 ## Public repository
 
-Rahil authorized public GitHub publication to `RahilBhavan/rwa-redemption-clock`. Astra alone handles repository creation and all pushes. The public branch history was rewritten to remove private operational details and use a public GitHub noreply identity. Review and repair SHAs in this record refer to the original history.
+Published the [public repository](https://github.com/RahilBhavan/rwa-redemption-clock) on November 27, 2026. Astra alone handles repository creation and all pushes. The public branch history was rewritten to remove private operational details and use a public GitHub noreply identity. Review and repair SHAs in this record refer to the original history.
 
 The [quality review](docs/QUALITY.md) records the unchanged round-one score of 5/10 and the open research repairs. Rahil decides whether and when to post the drafts on X.
