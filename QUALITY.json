@@ -1,0 +1,81 @@
+{
+  "rubric_version": 1,
+  "round": 1,
+  "reviewer": "claude-opus-5-5",
+  "reviewed_head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0",
+  "reviewed_at": "2026-11-27T03:35:21Z",
+  "scores": {
+    "answer": 5,
+    "evidence": 7,
+    "reproducibility": 8,
+    "usefulness": 5,
+    "completeness": 6,
+    "documentation": 7,
+    "post_kit": 5,
+    "code": 7
+  },
+  "overall": 5,
+  "gaps": [
+    {
+      "dimension": "answer",
+      "issue": "On a neutral 24-hour window that the builder did not choose (blocks 26,485,000-26,492,199, 2026-11-24 12:24 to 11-25 12:28 UTC), the repo's own classifier finds 22 USTB burns. 11 have a matchable manager payout (1 direct, 10 routed). 5 are standalone offchainRedeem, 4 are book entry and 2 are offchain_redeem_or_book_entry. By shares, only 5.3% of the 2,400,976 USTB burned had an onchain payout; one 1,911,241-share burn (79.6%) has no payout in its receipt. The README leads with same-transaction payouts from selected receipts. The strongest answer the evidence supports is the opposite: the chain only shows payouts for the instant route, and that route carried a small share of burned value on a neutral day.",
+      "fix": "Pin the neutral day (or a full UTC day such as 2026-11-24, with dRPC and BlockPI agreement, as in verify_ustb_range) as a new evidence file and test. Report burn counts and share-weighted buckets. Rewrite the README's first two sentences as a plain one-line answer, e.g. 'Onchain, only instant redemptions show a payout, and they pay in the same transaction. On a neutral day that covered about 5% of burned USTB. For the rest, and for the other four products, the chain cannot show when cash arrived.' Put the selected-window and backfill counts after it as engineering checks.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "usefulness",
+      "issue": "No prior art is named anywhere in the repo (for example rwa.xyz flow dashboards, public Dune dashboards for BUIDL/OUSG/USTB supply, issuer transparency pages, research notes on tokenized-fund liquidity). There is no statement of what this adds beyond them. The headline (instant routes are atomic) restates Ondo and Superstate documentation. The genuinely new material is the USTB burn taxonomy (direct, routed, standalone offchainRedeem, book entry, admin, bridge) and the share of burned value the chain cannot attribute. It is presented only as a selected-window engineering check.",
+      "fix": "Add a 'Prior art and what this adds' section to README and RESULTS that names 3-5 existing trackers and states what each does and does not show (supply versus redemption-to-payout linkage). Promote the share-weighted neutral-day USTB taxonomy to the main finding. A team would cite that.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "completeness",
+      "issue": "The brief asks how long until cash or stablecoin arrives after a burn. Only same-transaction pairs are measured, and they are 0 by construction. No attempt was made to measure cross-transaction delay for standalone USTB offchainRedeem burns (5 on the neutral day plus block 26,501,128). Superstate says these start the regular route with a portal-selected payout, which can be USDC to an Ethereum address. A later USDC credit to the redeemer from a Superstate-controlled address would give the first real delay observation the brief asks for.",
+      "fix": "For each standalone offchainRedeem burn in the pinned windows, scan USDC Transfer logs to the burning address for the next ~7,200-50,400 blocks (1-7 days), split by sender. Report candidate payouts with amount-versus-NAV checks and leave each one as 'candidate, attribution unproven' unless the sender is a documented Superstate address. If none are found, report that as the 'what the chain cannot show' result with the exact search bounds. Keyless dRPC/BlockPI getLogs with the USDC topic filtered by recipient is enough.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "post_kit",
+      "issue": "Draft 2 ('16 USTB burns ... five direct, ten intermediary, one standalone') implies a 15/16 match rate. That is true only with the footnote 'selected window'. On a neutral day it is 11/22 by count and 5.3% by shares. Draft 1's point is that its own zero is a rule artefact, so it carries no point. Draft 4 is an engineering-replay note with no audience value. Every draft is 40-55 words with several numbers and claims and no single point visible at a glance. Links go to RESULTS sections, not to the exact number.",
+      "fix": "Replace the drafts with 3-4 one-point posts built on the neutral-day share-weighted result, for example 'One day of USTB redemptions: ~5% of burned value shows a payout onchain. The rest settles where the chain can't see.' Add the BUIDL clocks draft only if it is cut to one claim. Link each number to a RESULTS anchor next to its command. If a card or chart is added, keep it to 20 words or fewer and run present-data/tufte checks. Drop or move draft 4 to a reply.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "evidence",
+      "issue": "Only the selected 1,850-block window gives bucket counts, and there is no neutral or value-weighted comparator. The limits are stated next to the claim, but without a neutral comparator a reader cannot judge how unrepresentative the window is. The window holds 93.8% of its shares in direct matches, against 5.3% matched on the neutral day.",
+      "fix": "Add the pinned neutral-day table (counts and share-weighted percentages per bucket) next to the selected-window table. State which numbers are selection-dependent. Report shares as well as counts in both tables.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "reproducibility",
+      "issue": "HANDOFF, STATE and DECISIONS still say the initial rerun timed out on the fresh post-repair 400-block v2 replay and full-range audit. This review completed both at 5fa1400: the replay was byte-identical to evidence/logger-backfill.json, the third scan committed 0 chunks and verify_ustb_range matched the pin. The docs therefore understate what was verified. Tool prerequisites (curl, jq, rg, pdftotext, Python >= 3.10, run as `python -m` from the repo root) appear only in METHOD and SOURCES, not in the README. Live web sources are hashed for only some pages, and no snapshots are stored.",
+      "fix": "Record the completed reruns (commands, SHA 5fa1400, results, date 2026-11-27) in HANDOFF, STATE and DECISIONS and remove the timeout caveat. Add a short prerequisites line to the README Reproduce section. Store SHA-256 for every issuer page used in the six-product table, matching the BENJI PDF and BUIDL post.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "documentation",
+      "issue": "A DECISIONS bullet still says 'six named receipts, with three matches across two products and three controls'. The current evidence has seven receipts and four matches, and the bullet is not marked as superseded. The README answer paragraph is dense with jargon ('routed USTB receipts establish the manager's payment to an intermediary') and has no plain one-line answer. The timeout caveat noted under reproducibility applies here too.",
+      "fix": "Mark the six-receipt bullet as superseded by the 2ce2052 repair, rewrite the README opening as in the answer gap, and update the HANDOFF verification section.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "code",
+      "issue": "classify() returns a constant `payout_minus_burn_blocks: 0`, and kill_test prints 'payout − burn = 0 blocks and 0 seconds' as if it were measured. scripts/verify_ustb_range.summarize() has no offline test; it is exercised only live. burn_bucket() depends on the marker sitting at log_index + 1, and no test covers a non-adjacent marker. No test covers the live-fetch failure path in kill_test (curl failure or a null RPC result reaching 'Verification failed').",
+      "fix": "Compute the lag from the stored block numbers and timestamps (or rename the field `same_transaction: true` and change the printout to say the pair is same-transaction). Add an offline test that feeds pinned receipts and range logs to summarize() and asserts equality with evidence/ustb-selected-burns.json, including a missing-log and a provider-disagreement mutation. Add a test for a non-adjacent marker and a patched-rpc failure test for kill_test.main.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "completeness",
+      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future, and unattended capture needs timer approval.",
+      "fix": "After 2026-12-01 00:00 UTC finalizes, run the prewindow command in docs/METHOD.md#manual-year-end-capture. Then run the year-end capture manually or under an approved timer, and after 2027-01-08 repeat until coverage.complete is true. Not scored against the project.",
+      "owner": "time"
+    }
+  ],
+  "rahil_decisions": [
+    "Approve or decline unattended year-end capture (2026-12-01 through 2027-01-07 UTC). Without it, the agent backfills the window manually.",
+    "Approve the reframed headline once the agent has pinned the neutral-day result, then decide whether and when to post the drafts (target before 2027-01-18)."
+  ],
+  "history": [
+    {"round": 1, "overall": 5, "head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0"}
+  ]
+}
