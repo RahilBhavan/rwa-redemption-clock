@@ -1,5 +1,7 @@
 # Redemption clock handoff · November 27, 2026 UTC
 
+**Independent score pending.** Published repair `fd11b26` passed 54 tests. Three fresh Opus review attempts returned a provider rate limit before producing an assessment. Resume with a fresh independent review when capacity returns. The previous 4/10 applies to the earlier research revision.
+
 **DONE · Historical study repair.** The regular-route census in blocks 26,478,000–26,503,983 yielded 15 standalone burns by one wallet and 15 recurring cross-wallet amount matches. The credits arrived 180–252 seconds after the burns, with a 216-second median. The matching evidence uses amounts and timing. It leaves wallet ownership, entitlement, actual instructions, legal settlement and request-to-burn time unknown. The historical same-wallet screen remains a negative control, with eight dust transfers and a superseded substantive alternative. [Pairing and controls](docs/RESULTS.md#later-usdc-credits)
 
 The wider shared Ethereum interval covers 210 USTB burns and one OUSG burn. The reviewer’s shorter window has no OUSG burns. The Midas withdrawal produced most burned USTB shares in that shorter window. Both the Midas and Frax intermediary paths are tied to archived proxy and verified implementation evidence. The six-product comparison distinguishes public timing statements, terms, manager payouts, inferred credits and private records. [Window totals](docs/RESULTS.md#burn-counts-and-shares-by-window) · [Intermediaries](docs/RESULTS.md#intermediary-route-comparison)
