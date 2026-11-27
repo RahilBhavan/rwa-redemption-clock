@@ -1,12 +1,12 @@
 {
   "rubric_version": 1,
-  "round": 1,
+  "round": 2,
   "reviewer": "claude-opus-5-5",
-  "reviewed_head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0",
-  "reviewed_at": "2026-11-27T03:35:21Z",
+  "reviewed_head": "ab2314f558515d011c34589456c8e5841bdb250d",
+  "reviewed_at": "2026-11-27T04:40:12Z",
   "scores": {
-    "answer": 5,
-    "evidence": 7,
+    "answer": 4,
+    "evidence": 5,
     "reproducibility": 8,
     "usefulness": 5,
     "completeness": 6,
@@ -14,68 +14,63 @@
     "post_kit": 5,
     "code": 7
   },
-  "overall": 5,
+  "overall": 4,
   "gaps": [
     {
       "dimension": "answer",
-      "issue": "On a neutral 24-hour window that the builder did not choose (blocks 26,485,000-26,492,199, 2026-11-24 12:24 to 11-25 12:28 UTC), the repo's own classifier finds 22 USTB burns. 11 have a matchable manager payout (1 direct, 10 routed). 5 are standalone offchainRedeem, 4 are book entry and 2 are offchain_redeem_or_book_entry. By shares, only 5.3% of the 2,400,976 USTB burned had an onchain payout; one 1,911,241-share burn (79.6%) has no payout in its receipt. The README leads with same-transaction payouts from selected receipts. The strongest answer the evidence supports is the opposite: the chain only shows payouts for the instant route, and that route carried a small share of burned value on a neutral day.",
-      "fix": "Pin the neutral day (or a full UTC day such as 2026-11-24, with dRPC and BlockPI agreement, as in verify_ustb_range) as a new evidence file and test. Report burn counts and share-weighted buckets. Rewrite the README's first two sentences as a plain one-line answer, e.g. 'Onchain, only instant redemptions show a payout, and they pay in the same transaction. On a neutral day that covered about 5% of burned USTB. For the rest, and for the other four products, the chain cannot show when cash arrived.' Put the selected-window and backfill counts after it as engineering checks.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "usefulness",
-      "issue": "No prior art is named anywhere in the repo (for example rwa.xyz flow dashboards, public Dune dashboards for BUIDL/OUSG/USTB supply, issuer transparency pages, research notes on tokenized-fund liquidity). There is no statement of what this adds beyond them. The headline (instant routes are atomic) restates Ondo and Superstate documentation. The genuinely new material is the USTB burn taxonomy (direct, routed, standalone offchainRedeem, book entry, admin, bridge) and the share of burned value the chain cannot attribute. It is presented only as a selected-window engineering check.",
-      "fix": "Add a 'Prior art and what this adds' section to README and RESULTS that names 3-5 existing trackers and states what each does and does not show (supply versus redemption-to-payout linkage). Promote the share-weighted neutral-day USTB taxonomy to the main finding. A team would cite that.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "completeness",
-      "issue": "The brief asks how long until cash or stablecoin arrives after a burn. Only same-transaction pairs are measured, and they are 0 by construction. No attempt was made to measure cross-transaction delay for standalone USTB offchainRedeem burns (5 on the neutral day plus block 26,501,128). Superstate says these start the regular route with a portal-selected payout, which can be USDC to an Ethereum address. A later USDC credit to the redeemer from a Superstate-controlled address would give the first real delay observation the brief asks for.",
-      "fix": "For each standalone offchainRedeem burn in the pinned windows, scan USDC Transfer logs to the burning address for the next ~7,200-50,400 blocks (1-7 days), split by sender. Report candidate payouts with amount-versus-NAV checks and leave each one as 'candidate, attribution unproven' unless the sender is a documented Superstate address. If none are found, report that as the 'what the chain cannot show' result with the exact search bounds. Keyless dRPC/BlockPI getLogs with the USDC topic filtered by recipient is enough.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "post_kit",
-      "issue": "Draft 2 ('16 USTB burns ... five direct, ten intermediary, one standalone') implies a 15/16 match rate. That is true only with the footnote 'selected window'. On a neutral day it is 11/22 by count and 5.3% by shares. Draft 1's point is that its own zero is a rule artefact, so it carries no point. Draft 4 is an engineering-replay note with no audience value. Every draft is 40-55 words with several numbers and claims and no single point visible at a glance. Links go to RESULTS sections, not to the exact number.",
-      "fix": "Replace the drafts with 3-4 one-point posts built on the neutral-day share-weighted result, for example 'One day of USTB redemptions: ~5% of burned value shows a payout onchain. The rest settles where the chain can't see.' Add the BUIDL clocks draft only if it is cut to one claim. Link each number to a RESULTS anchor next to its command. If a card or chart is added, keep it to 20 words or fewer and run present-data/tufte checks. Drop or move draft 4 to a reply.",
+      "issue": "The README, RESULTS, STATE and HANDOFF say payout timing 'remains unknown for all six regular-route burns'. Keyless public logs contradict this. Between blocks 26,478,000 and 26,503,983, every one of the 15 standalone offchainRedeem burns by 0x6435f5ec3c6184816b974811eaab539940dd09ce, including all six in the pinned windows, is followed by a USDC Transfer to a different wallet, 0x101f59e773a4f839443a7c91a3a0461e382ef1cc. Every one comes from the same sender, 0x55fe002aeff02f77364de339a1292923a15844b8. Each amount equals shares times the RedemptionIdle oracle price at the burn block to within $0.01 (for example 60,886.63 after block 26,501,128 and 50,599.19 after block 26,486,685). Each arrives 15-21 blocks later: 180-252 s, median 216 s, with BlockPI and dRPC timestamps agreeing. Over that range the destination received no other USDC credit above $1,000 (15 burns, 15 credits, one to one). The brief asks how long until stablecoin arrives, and the chain answers it for the regular route of this redeemer, about 3-4 minutes. The headline 5.3% also understates visibility. Adding these five standalone burns gives 7.6% of neutral-window shares (16 of 22 logs). The remaining 79.6% is one burn that is not an end-investor redemption (see the evidence gap).",
+      "fix": "Pin the 15 burn-credit pairs (two providers for logs, the oracle read and headers) in a new evidence file, with an offline test and a live verifier. Lead the README with a one-line answer covering both routes, e.g. 'Instant USTB redemptions pay in the burn transaction. Regular redemptions by the one standalone redeemer were followed 3-4 minutes later by an exact-value USDC credit to a separate wallet (15 of 15, attribution by amount pattern). The largest burn was a Midas vault treasury withdrawal with no visible payout.' Keep the attribution layer explicit: amount-and-timing pattern, sender unidentified by a primary source. Replace 'timing unknown for all six' everywhere.",
       "owner": "agent"
     },
     {
       "dimension": "evidence",
-      "issue": "Only the selected 1,850-block window gives bucket counts, and there is no neutral or value-weighted comparator. The limits are stated next to the claim, but without a neutral comparator a reader cannot judge how unrepresentative the window is. The window holds 93.8% of its shares in direct matches, against 5.3% matched on the neutral day.",
-      "fix": "Add the pinned neutral-day table (counts and share-weighted percentages per bucket) next to the selected-window table. State which numbers are selection-dependent. Report shares as well as counts in both tables.",
+      "issue": "Three interpretive facts available from keyless public data are missing or wrong. (1) The 'amount-screen candidate' (50,164.74 USDC from 0x0fc356…1034 seven hours after block 26,486,685) is the wrong pairing. The exact-value credit for that burn (50,599.19 from 0x55fe…44b8 to 0x101f…f1cc) arrived 17 blocks later. 0x0fc356 is a high-volume wallet (Blockscout: about 11.7k transactions) that also receives USDC minted from the zero address. (2) 8 of the 12 'distinct credits' are 0.0001-0.001 USDC address-poisoning dust from lookalike contracts. Blockscout names the implementation behind 0x774a36…8807 'Poisoner'. The table's 'Credits to burner' column counts them as credits. (3) The routed 'manager-designated intermediary' 0x569d7dcc…f0ec is a TransparentUpgradeableProxy whose verified implementation is Midas's RedemptionVaultWithUSTB. It imports MidasAccessControl and burns Midas mTBILL. The 1,911,241-share burn at block 26,491,715 (79.6% of the denominator) is an admin call withdrawToken(USTB, 1911241000000, withdrawTo=USTB token) on that vault. RESULTS calls its purpose unresolved. In the reviewer window, 83.3% of burned USTB by shares came from that one Midas vault (the withdrawal plus two routed instant redemptions). The other eight routed burns came via 0x19d7df1387e7722fccce2aab4b7ffc72e6592934, which is also unidentified. Through finalized block 26,503,983, the vault received no USDC besides 5,859.22 from RedemptionIdle routed payouts.",
+      "fix": "Remove or relabel the 7-hour 'candidate' as superseded by the exact-value pattern. Mark dust transfers (amount under 1 USDC, or explorer-flagged poisoner) and report substantive credits separately. Identify 0x569d as the Midas mTBILL RedemptionVaultWithUSTB, and identify the second routed intermediary 0x19d7…2934. Cite the verified source and a Midas registry or docs page (curl gets HTTP 403 from docs.midas.app, so use a browser view or the GitHub contract registry). Classify block 26,491,715 as a Midas vault treasury withdrawal into the USTB redemption address, decoded from calldata and the WithdrawToken event at log 771, and state that whether it is a redemption or a book-entry move is still unproven. Add the 'from' address to the bucket tables.",
       "owner": "agent"
     },
     {
-      "dimension": "reproducibility",
-      "issue": "HANDOFF, STATE and DECISIONS still say the initial rerun timed out on the fresh post-repair 400-block v2 replay and full-range audit. This review completed both at 5fa1400: the replay was byte-identical to evidence/logger-backfill.json, the third scan committed 0 chunks and verify_ustb_range matched the pin. The docs therefore understate what was verified. Tool prerequisites (curl, jq, rg, pdftotext, Python >= 3.10, run as `python -m` from the repo root) appear only in METHOD and SOURCES, not in the README. Live web sources are hashed for only some pages, and no snapshots are stored.",
-      "fix": "Record the completed reruns (commands, SHA 5fa1400, results, date 2026-11-27) in HANDOFF, STATE and DECISIONS and remove the timeout caveat. Add a short prerequisites line to the README Reproduce section. Store SHA-256 for every issuer page used in the six-product table, matching the BENJI PDF and BUIDL post.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "documentation",
-      "issue": "A DECISIONS bullet still says 'six named receipts, with three matches across two products and three controls'. The current evidence has seven receipts and four matches, and the bullet is not marked as superseded. The README answer paragraph is dense with jargon ('routed USTB receipts establish the manager's payment to an intermediary') and has no plain one-line answer. The timeout caveat noted under reproducibility applies here too.",
-      "fix": "Mark the six-receipt bullet as superseded by the 2ce2052 repair, rewrite the README opening as in the answer gap, and update the HANDOFF verification section.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "code",
-      "issue": "classify() returns a constant `payout_minus_burn_blocks: 0`, and kill_test prints 'payout − burn = 0 blocks and 0 seconds' as if it were measured. scripts/verify_ustb_range.summarize() has no offline test; it is exercised only live. burn_bucket() depends on the marker sitting at log_index + 1, and no test covers a non-adjacent marker. No test covers the live-fetch failure path in kill_test (curl failure or a null RPC result reaching 'Verification failed').",
-      "fix": "Compute the lag from the stored block numbers and timestamps (or rename the field `same_transaction: true` and change the printout to say the pair is same-transaction). Add an offline test that feeds pinned receipts and range logs to summarize() and asserts equality with evidence/ustb-selected-burns.json, including a missing-log and a provider-disagreement mutation. Add a test for a non-adjacent marker and a patched-rpc failure test for kill_test.main.",
+      "dimension": "usefulness",
+      "issue": "The repo now names three trackers (RWA.xyz, Superstate's dashboard, Ondo's dashboard). Its new number, 5.3% visible, is fragile: one Midas treasury operation dominates it, and the actual regular-route payout pattern was missed. A risk lead would cite the stacked-fund finding: most USTB burn value on a neutral day came from Midas's mTBILL redemption vault, whose mTBILL redemptions can draw on USTB's instant route, while its large treasury moves go through the regular route with no visible cash leg. They would also cite the measured regular-route lag of about 3.6 minutes. Neither is stated.",
+      "fix": "After the answer and evidence repairs, add a short 'what this shows' paragraph covering (a) instant route: same transaction, often reached through intermediary contracts such as Midas's mTBILL vault; (b) regular route: exact-value USDC to a separate wallet within 180-252 s for 15 of 15 burns by one redeemer; (c) unseen: one $21.6M Midas vault withdrawal and book-entry moves. Extend the denominator to a full week (for example blocks 26,450,000-26,503,983) with the existing two-provider verifier to show the pattern is not a one-day artefact.",
       "owner": "agent"
     },
     {
       "dimension": "completeness",
-      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future, and unattended capture needs timer approval.",
-      "fix": "After 2026-12-01 00:00 UTC finalizes, run the prewindow command in docs/METHOD.md#manual-year-end-capture. Then run the year-end capture manually or under an approved timer, and after 2027-01-08 repeat until coverage.complete is true. Not scored against the project.",
+      "issue": "The later-credit screen searched only credits to the burning address, and it excluded the largest burn. Superstate's guide says the portal selects the payout destination, so the screen's own design ruled out the place the payout went. OUSG still has no neutral-window denominator (only the selected receipt and the 400-block backfill), so the visibility result covers one of the two matchable funds.",
+      "fix": "Extend verify_ustb_delayed to search exact-value USDC Transfers (shares x oracle price, plus or minus $0.02) to any recipient within N blocks of each standalone burn. Use per-block eth_getLogs on USDC without a recipient filter over burn+1..burn+50, then filter by amount. Report hit rate, lag distribution and sender/recipient sets. Run the same search for the Midas vault withdrawal over 7 days and report the null with bounds. Run the logger's OUSG burn classification over the same reviewer window and report OUSG counts and shares.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "post_kit",
+      "issue": "Each draft now makes a single point and links to an exact anchor, and none needs a card (text only). But draft 3 ('A credit needs a link') features the wrong credit: the exact-value credit for that burn reached a different wallet 17 blocks after it. Draft 1's 'Burn records alone leave the rest unresolved' is now false for the standalone bucket, and the 79.6% burn has an identifiable source. The README still embeds the retired '4 of 7 receipts' card under the headline. That is the selected-sample impression round one asked to remove, and DECISIONS says it was retired.",
+      "fix": "Rewrite drafts from the repaired findings: (1) 'Instant USTB redemptions paid in the burn transaction. Regular ones paid about 3.6 minutes later, to a different wallet.' (2) 'One Midas vault withdrawal was 80% of USTB burned on Nov 24-25. No cash leg is visible onchain.' (3) A caution post on address-poisoning dust and lookalike credits. Keep the BUIDL cutoff draft. Remove receipt-matches.png from the README or replace it with a card of 20 words or fewer for the repaired answer, passing tufte/dataviz checks. Rahil approves the design.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "documentation",
+      "issue": "STATE says 'Next action for Astra: verify and publish the local round-one repair', but ab2314f is already origin/main. HANDOFF says the evidence anchors 'apply after Astra publishes the repair'. DECISIONS says the selected-receipt figure was retired from the README, but the README still embeds it directly under the headline. Otherwise the docs agree with each other and with the code. README prerequisites and issuer hashes were added.",
+      "fix": "Update STATE's next action (repair the round-two gaps), drop the 'after Astra publishes' clause in HANDOFF, and either remove the README image or correct the DECISIONS bullet. Rewrite the README, RESULTS later-credit section, STATE and HANDOFF together after the answer repair.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "code",
+      "issue": "verify_ustb_delayed has two tests, both against the pin. Nothing exercises its live failure paths (credit provider disagreement, an unusable NAV read, a credit after the cutoff), and nothing tests the 1% band boundaries. kill_test.fetch_json surfaces a curl failure without the URL, and there is no retry. In this review, one live kill-test run failed on a transient HTTP 500 and the diagnostic did not identify the endpoint. The recipient-restricted design of the screen caused the main miss.",
+      "fix": "Add mutation tests for collect(): providers disagree, an unusable NAV, a credit at or after the cutoff, and a same-block credit before the burn index. Add band-edge tests at plus and minus 1%. Include the URL and method in kill_test fetch errors (as redemption_logger.rpc already does) and allow one bounded retry on 5xx for reads. Add the recipient-agnostic exact-value search with its own offline fixture and tests.",
+      "owner": "agent"
+    },
+    {
+      "dimension": "completeness",
+      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The approved hourly timer is installed and guarded. Registry and deployment checks and the January 8 catch-up stay manual.",
+      "fix": "After 2026-12-01 00:00 UTC finalizes, confirm the baseline database. At 2027-01-08 01:15 UTC, run the catch-up scans in docs/METHOD.md#manual-year-end-capture until both exports show coverage.complete: true, run the registry and deployment checks, and report coverage, gaps and burn buckets. Not scored against the project.",
       "owner": "time"
     }
   ],
   "rahil_decisions": [
-    "Approve or decline unattended year-end capture (2026-12-01 through 2027-01-07 UTC). Without it, the agent backfills the window manually.",
-    "Approve the reframed headline once the agent has pinned the neutral-day result, then decide whether and when to post the drafts (target before 2027-01-18)."
+    "After the agent pins the regular-route pattern and the Midas identification, approve the reframed headline and decide whether and when to post the drafts (target before 2027-01-18).",
+    "Approve any card or chart design that replaces the retired receipt figure."
   ],
   "history": [
-    {"round": 1, "overall": 5, "head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0"}
+    {"round": 1, "overall": 5, "head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0"},
+    {"round": 2, "overall": 4, "head": "ab2314f558515d011c34589456c8e5841bdb250d"}
   ]
 }
