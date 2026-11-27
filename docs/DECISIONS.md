@@ -11,7 +11,7 @@
 
 - Date the comparison to the public sources checked on Nov. 26. Use the BENJI prospectus for the public fund terms, and label the other products' operating descriptions, dated releases and risk summaries by source type. Form D notices and general platform disclosures supply no redemption terms. The BVI Ondo Stocks base prospectus checked during research does not identify USDY, so its generic timing stays out of the USDY row.
 - Keep the BUIDL wire workflow distinct from the Circle purchase facility, the UniswapX trade route and the newer Ethena-supported stablecoin exchange. Use the March 2025 distributor submission for the dated wire cutoff. Record launch evidence and leave current wallet access and capacities unmeasured.
-- Preserve three kinds of counts. The documentary review has six products. The original purposive receipt gate had six named receipts, with three matches across two products and three controls. The Sonnet repair below superseded this count. The finalized backfill has two burn logs across the two scanned products within 400 shared blocks, including the repeated OUSG receipt. Keep the separate logger spot checks outside those denominators.
+- Preserve three kinds of counts. The documentary review has six products. The original purposive receipt gate had six named receipts, with three matches across two products and three controls. Superseded by the 2ce2052 Sonnet repair, which pinned seven named receipts, with four matches and three controls. The finalized backfill has two burn logs across the two scanned products within 400 shared blocks, including the repeated OUSG receipt. Keep the separate logger spot checks outside those denominators.
 - Use the FEDS Note's March 2023 USDC case as motivation for distinguishing direct redemption from secondary trading. Keep the verified GENIUS effective date in source context, with no publication rationale tied to redemption terms or year-end timing.
 
 ### Sonnet review and single repair at a3c42da
@@ -27,12 +27,19 @@
 
 The seven named receipts, 1,850-block USTB audit and 400-block replay are separate views with identified overlaps. The routed receipt and selected burn window extend the study without changing its two-fund existence gate. No additional review round was opened.
 
-Repair verification re-read the routed receipt, its historical runtime and explorer source pins, both window endpoints’ deployment state and the selected window’s 16 receipts. A fresh one-block v2 scan completed with the expected routed payee. Reclassifying the preserved local 400-block receipts produced a byte-identical v2 report. The offline receipt gate and targeted tests passed. The full suite and fresh 400-block replay did not complete in the initial rerun.
+Repair verification re-read the routed receipt, its historical runtime and explorer source pins, both window endpoints’ deployment state and the selected window’s 16 receipts. A fresh one-block v2 scan completed with the expected routed payee. Reclassifying the preserved local 400-block receipts produced a byte-identical v2 report. The offline receipt gate and targeted tests passed. The prepublication build and round-one review completed fresh v2 verification, as recorded below.
 
 ## 2026-11-27
 
-- The round-one reviewer reran `python -m scripts.verify_ustb_range` and the 400-block v2 [replay sequence](METHOD.md#replay-the-pinned-historical-backfill) at historical SHA `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`. The two providers agreed on the 16 selected burns, and the replay matched the pinned JSON byte for byte with zero chunks committed on the third scan. This supersedes the earlier timeout status.
+- The prepublication builder and independent round-one reviewer completed `python -m scripts.verify_ustb_range` and the 400-block v2 [replay sequence](METHOD.md#replay-the-pinned-historical-backfill) at historical SHA `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`. The two providers agreed on the 16 selected burns, and the replay matched the pinned JSON byte for byte with zero chunks committed on the third scan.
 - Keep the original SHAs in the historical review record. The public-history rewrite changed commit identities. Separate the public packaging from the findings and repairs tracked in [Quality review](QUALITY.md).
+
+## 2026-11-27 · Round-one gap repair
+
+- Keep the independent reviewer’s exact consecutive-block comparison, and report each burn category by logs and shares alongside the activity-selected interval. Include all burns in the denominator. Preserve uncertainty about bookkeeping, later payment and ultimate beneficiaries. See [comparison and exact pins](RESULTS.md#reviewer-window-payout-share).
+- Screen every standalone burn to the burning address through burn block + 7,200 or the last finalized block before the fixed historical cutoff. The short selected-window follow-up is explicitly right-censored. Retain all credits and distinguish the single amount-screen candidate from a linked payout. See [later-credit results](RESULTS.md#later-usdc-credits).
+- Retire the selected-receipt figure from the README and use the window comparison table. Keep the historical file for existing links. Use public evidence links in the revised drafts.
+- Return the same-transaction predicate from the classifier. Preserve the v2 logger wire format and verify the legacy replay byte for byte. Pin both windows’ public logs and receipts for offline replay, and fail if logs or providers disagree. Record publisher fingerprints and preserve the original round-one review files.
 
 ## 2026-11-27 · Capture and licensing
 

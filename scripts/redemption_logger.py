@@ -199,7 +199,11 @@ def classify_burns(receipt, events):
         if event["kind"] != "burn":
             continue
         if match and (match["fund"], match["burn_log"]) == (event["fund"], event["log_index"]):
-            event["payout"] = match
+            # Keep the v2 wire field for existing SQLite checkpoints and pinned exports.
+            payout = match.copy()
+            payout.pop("same_transaction")
+            payout["payout_minus_burn_blocks"] = 0
+            event["payout"] = payout
             event["burn_bucket"] = "matched_" + match["route"]
         else:
             event["unmatched"] = reason or "burn is outside the receipt's matched redemption"

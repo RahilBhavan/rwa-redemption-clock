@@ -1,8 +1,12 @@
 import copy
+from contextlib import redirect_stderr
+import io
 import json
+import subprocess
 import unittest
+from unittest.mock import patch
 
-from scripts.kill_test import EVIDENCE, classify, indexed
+from scripts.kill_test import EVIDENCE, classify, indexed, main
 
 
 CASES = json.loads(EVIDENCE.read_text())
@@ -19,6 +23,24 @@ class KillTest(unittest.TestCase):
                 self.assertEqual(result, case["expected"])
                 funds.add(result["fund"])
         self.assertEqual(funds, {"OUSG", "USTB"})
+
+    def test_live_failure_exits_with_diagnostic(self):
+        for failure, message in (
+            ({"result": None}, "eth_chainId returned no result"),
+            (subprocess.CalledProcessError(22, ["curl"], stderr="HTTP 503"), "HTTP 503"),
+        ):
+            with self.subTest(message=message):
+                stderr = io.StringIO()
+                with patch("sys.argv", ["kill_test", "--live", "--case", "ousg"]), redirect_stderr(stderr):
+                    with patch("scripts.kill_test.fetch_json") as fetch:
+                        if isinstance(failure, Exception):
+                            fetch.side_effect = failure
+                        else:
+                            fetch.return_value = failure
+                        with self.assertRaises(SystemExit) as exit_:
+                            main()
+                self.assertEqual(exit_.exception.code, 1)
+                self.assertIn(f"Verification failed: {message}", stderr.getvalue())
 
     def test_pinned_false_matches(self):
         for name in ("ustb-offchain", "ustb-sweep", "ousg-subscribe"):

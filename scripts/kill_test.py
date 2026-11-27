@@ -133,7 +133,7 @@ def classify(receipt):
         "burn_log": burn,
         "payout_log": payment,
         "event_log": event["index"],
-        "payout_minus_burn_blocks": 0,
+        "same_transaction": True,
     }
 
 
@@ -181,6 +181,16 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def verify_runtime(contract, tag):
+    deployed = contract["deployed"]
+    if "proxy" in contract:
+        slot = rpc(DRPC, "eth_getStorageAt", contract["proxy"], IMPLEMENTATION_SLOT, tag)
+        require(address(slot[2:]) == deployed, f"implementation mismatch for {contract['proxy']}")
+    code = rpc(DRPC, "eth_getCode", deployed, tag)
+    require(digest(bytes.fromhex(code[2:])) == contract["bytecode_sha256"], f"code changed for {deployed}")
+    return code
+
+
 def verify_live(case):
     pin = case["receipt"]
     hash_ = pin["hash"]
@@ -200,11 +210,7 @@ def verify_live(case):
     require(archive_block["hash"] == pin["block_hash"], "archive endpoint block hash mismatch")
     for contract in checks["code"]:
         deployed = contract["deployed"]
-        if "proxy" in contract:
-            slot = rpc(DRPC, "eth_getStorageAt", contract["proxy"], IMPLEMENTATION_SLOT, tag)
-            require(address(slot[2:]) == deployed, f"implementation mismatch for {contract['proxy']}")
-        code = rpc(DRPC, "eth_getCode", deployed, tag)
-        require(digest(bytes.fromhex(code[2:])) == contract["bytecode_sha256"], f"code changed for {deployed}")
+        code = verify_runtime(contract, tag)
         source = fetch_json(BLOCKSCOUT + deployed)
         require(source["is_verified"] and source["deployed_bytecode"].lower() == code,
                 "explorer bytecode mismatch")
@@ -246,8 +252,8 @@ def verify_case(name, case, live):
     usdc = Decimal(result["usdc_raw"]).scaleb(-decimals[USDC])
     role = "manager recipient only" if result["route"] == "routed" else "direct recipient"
     print(f"{name}: {shares:f} {result['fund']} burned, {usdc:f} USDC to {result['recipient']} ({role}), "
-          f"block {receipt['block']}, {timestamp}, payout − burn = 0 blocks and 0 seconds "
-          f"(logs {result['payout_log']} − {result['burn_log']})")
+          f"block {receipt['block']}, {timestamp}, same transaction "
+          f"(burn log {result['burn_log']}, payout log {result['payout_log']})")
     return result["fund"]
 
 
@@ -260,7 +266,7 @@ def main():
     names = [args.case] if args.case else cases
     try:
         funds = {verify_case(name, cases[name], args.live) for name in names} - {None}
-    except (ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         detail = (error.stderr or "").strip() if isinstance(error, subprocess.CalledProcessError) else str(error)
         parser.exit(1, f"Verification failed: {detail}\n")
     if not args.case:

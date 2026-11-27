@@ -1,25 +1,46 @@
-"""Re-read the selected USTB burn denominator without running the logger."""
+"""Verify the complete Ethereum USTB burn filters in two pinned windows."""
 
+import argparse
 from collections import Counter
+from datetime import datetime, timezone
+from decimal import Decimal
 import json
+import subprocess
 
-from scripts.kill_test import EVIDENCE, DRPC, PUBLICNODE, TRANSFER, USTB, ZERO, indexed, project_receipt, require, rpc
-from scripts.redemption_logger import BLOCKPI, classify_burns, supply_event
-
-
-PIN = EVIDENCE.with_name("ustb-selected-burns.json")
-FIRST, LAST = 26499600, 26501449
+from scripts.kill_test import EVIDENCE, PUBLICNODE, TRANSFER, USTB, ZERO, indexed, project_receipt, require, verify_runtime
+from scripts.redemption_logger import PROVIDERS, agreed_header, finalized_header, rpc, classify_burns, supply_event
 
 
-def burn_logs(url):
+LOG_FIELDS = ("address", "blockHash", "blockNumber", "data", "logIndex",
+              "removed", "topics", "transactionHash", "transactionIndex")
+WINDOWS = {"selected": (26499600, 26501449), "neutral": (26485000, 26492199)}
+
+
+def pin(window):
+    return json.loads(EVIDENCE.with_name(f"ustb-{window}-burns.json").read_text())
+
+
+def inputs(window):
+    return json.loads(EVIDENCE.with_name(f"ustb-{window}-inputs.json").read_text())
+
+
+def burn_logs(url, first, last):
     require(rpc(url, "eth_chainId") == "0x1", f"{url}: expected Ethereum mainnet")
     logs = []
-    for first in range(FIRST, LAST + 1, 100):
-        logs.extend(rpc(url, "eth_getLogs", {
+    for start in range(first, last + 1, 100):
+        chunk = rpc(url, "eth_getLogs", {
             "address": USTB, "topics": [TRANSFER, None, indexed(ZERO)],
-            "fromBlock": hex(first), "toBlock": hex(min(LAST, first + 99)),
-        }))
+            "fromBlock": hex(start), "toBlock": hex(min(last, start + 99)),
+        })
+        require(isinstance(chunk, list), "invalid eth_getLogs response")
+        logs.extend({field: raw[field] for field in LOG_FIELDS} for raw in chunk)
     return sorted(logs, key=lambda log: (int(log["blockNumber"], 16), int(log["logIndex"], 16)))
+
+
+def agreed_burn_logs(first, last):
+    left, right = (burn_logs(url, first, last) for url in PROVIDERS)
+    require(left == right, "USTB range log providers disagree")
+    return left
 
 
 def read_receipts(logs):
@@ -36,19 +57,24 @@ def read_receipts(logs):
     return receipts
 
 
-def summarize(logs, receipts):
+def summarize(logs, receipts, first, last):
     indexed_burns = {}
+    positions = set()
     for raw in logs:
-        receipt = receipts[raw["transactionHash"]]
+        txid = raw["transactionHash"]
+        receipt = receipts[txid]
         index = int(raw["logIndex"], 16)
-        key = (receipt["hash"], index)
-        require(key not in indexed_burns and raw["removed"] is False and receipt["status"] == 1
-                and FIRST <= int(raw["blockNumber"], 16) == receipt["block"] <= LAST
-                and raw["blockHash"] == receipt["block_hash"]
+        block = int(raw["blockNumber"], 16)
+        key = (txid, index)
+        require((block, index) not in positions and index >= 0 and raw["removed"] is False
+                and receipt["hash"] == txid and receipt["status"] == 1
+                and first <= block == receipt["block"] <= last and raw["blockHash"] == receipt["block_hash"]
                 and int(raw["transactionIndex"], 16) == receipt["transaction_index"], "invalid burn provenance")
+        positions.add((block, index))
         indexed_burns[key] = {field: raw[field] for field in ("address", "topics", "data")}
 
     rows = []
+    zero_to_zero = 0
     for txid, receipt in receipts.items():
         events = []
         for log in receipt["logs"]:
@@ -59,22 +85,77 @@ def summarize(logs, receipts):
                 event = supply_event(log)
                 if event["kind"] == "burn":
                     events.append(event)
+                else:
+                    zero_to_zero += 1
         classify_burns(receipt, events)
         rows.extend({"block": receipt["block"], "block_hash": receipt["block_hash"], "hash": txid, **event}
                     for event in events)
     require(not indexed_burns, "range log missing from receipts")
     rows.sort(key=lambda row: (row["block"], row["log_index"]))
-    return {"from_block": FIRST, "through_block": LAST, "burn_logs": len(rows),
-            "zero_to_zero_excluded": len(logs) - len(rows),
+    return {"from_block": first, "through_block": last, "burn_logs": len(rows),
+            "zero_to_zero_excluded": zero_to_zero,
             "burn_buckets": dict(Counter(row["burn_bucket"] for row in rows)), "burns": rows}
 
 
+def totals(result):
+    shares = Counter()
+    for row in result["burns"]:
+        shares[row["burn_bucket"]] += row["shares_raw"]
+    total = sum(shares.values())
+    matched = shares["matched_direct"] + shares["matched_routed"]
+
+    def percentage(amount):
+        return str(round(Decimal(100) * amount / total, 3)) if total else None
+
+    return {
+        "total_shares_raw": total,
+        "matched_burn_logs": sum(result["burn_buckets"].get(key, 0)
+                                 for key in ("matched_direct", "matched_routed")),
+        "matched_shares_raw": matched,
+        "matched_percent_of_shares": percentage(matched),
+        "buckets": {bucket: {
+            "burn_logs": result["burn_buckets"][bucket], "shares_raw": amount,
+            "percent_of_shares": percentage(amount),
+        } for bucket, amount in shares.items()},
+    }
+
+
+def verify(window, offline):
+    first, last = WINDOWS[window]
+    fixture = inputs(window)
+    if offline:
+        logs, receipts, boundaries = (fixture[key] for key in ("logs", "receipts", "boundaries"))
+    else:
+        require(finalized_header()["number"] >= last, "USTB range extends past finality")
+        boundaries = [agreed_header(block) for block in (first, last)]
+        deployments = json.loads(EVIDENCE.read_text())["ustb-routed"]["contract_checks"]["code"]
+        for bound in (first, last):
+            for contract in deployments:
+                verify_runtime(contract, hex(bound))
+        logs = agreed_burn_logs(first, last)
+        receipts = read_receipts(logs)
+        require(dict(logs=logs, receipts=receipts, boundaries=boundaries) == fixture, "USTB inputs differ from pin")
+    result = summarize(logs, receipts, first, last)
+    require(result == pin(window), "USTB range audit differs from pin")
+    return {
+        "window": window, "from_block": first, "through_block": last,
+        "endpoint_block_times_utc": [datetime.fromtimestamp(b["timestamp"], timezone.utc).isoformat()
+                                     for b in boundaries],
+        "burn_logs": result["burn_logs"], "zero_to_zero_excluded": result["zero_to_zero_excluded"], **totals(result),
+    }
+
+
 def main():
-    logs = burn_logs(DRPC)
-    require(logs == burn_logs(BLOCKPI), "USTB range log providers disagree")
-    result = summarize(logs, read_receipts(logs))
-    require(result == json.loads(PIN.read_text()), "USTB range audit differs from pin")
-    print(json.dumps({key: value for key, value in result.items() if key != "burns"}, indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--window", choices=[*WINDOWS, "all"], default="selected")
+    parser.add_argument("--offline", action="store_true", help="reclassify the pinned public logs and receipts")
+    args = parser.parse_args()
+    try:
+        windows = WINDOWS if args.window == "all" else (args.window,)
+        results = [verify(window, args.offline) for window in windows]
+    except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"Verification failed: {error}\n")
+    print(json.dumps(results if args.window == "all" else results[0], indent=2))
 
 
 if __name__ == "__main__":

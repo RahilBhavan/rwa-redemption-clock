@@ -8,7 +8,7 @@ Track the request or token delivery, cutoff and NAV cycle, order acceptance, bur
 
 The matcher and logger cover OUSG and USTB Ethereum deployments. The other four products have documentary coverage. BENJI’s registry, Circle’s USYC Teller registry and Ondo’s USDY InstantManager registry supply leads for future receipt work. BUIDL’s described primary wire would require agent or bank records for settlement attribution. The distributor also mentions daily USD or USDC redemption, with no verified primary USDC matching rule.
 
-Keep the named receipts, narrow discovery windows, 1,850-block USTB audit, 400-block backfill and logger spot checks scoped to their own denominators. The OUSG positive example repeats in the backfill. Three named USTB positives and the standalone control repeat in the USTB audit. The control also repeats in the 50-block spot check.
+Keep the named receipts, narrow discovery windows, two USTB burn windows, 400-block backfill and logger spot checks scoped to their own denominators. The OUSG positive example repeats in the backfill. Three named USTB positives and the standalone control repeat in the selected USTB window. The control also repeats in the 50-block spot check.
 
 ## Historical kill test
 
@@ -27,7 +27,7 @@ Ethereum USDC is `0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`. Historical reads 
 2. Require the share token’s exact `Transfer` from the event redeemer to the manager and exact `Transfer` from the manager to zero. Require a distinct USDC `Transfer` from the manager to its designated recipient for the exact net payout. Check uniqueness within the receipt.
 3. For OUSG, require USDC in calldata and event, payout at or above the calldata minimum, and the order ingress, burn, payout, `Redemption`. The two router funding hops can have the exact payout amount.
 4. For USTB, enforce the direct calldata recipient or caller default where applicable. Require positive net payout at or below gross and the order ingress, USDC payout, burn, the share token’s matching manager `OffchainRedeem`, then `RedeemV2`. Reject multiple candidate manager events and extra USTB transfers involving the manager, manager-associated `OffchainRedeem` markers or manager USDC outflows, even at different amounts. A routed match records the recipient of the manager transfer, with ultimate entitlement unresolved.
-5. Both matched legs must be in the same receipt. The payout difference is mechanically zero blocks and zero seconds at block-timestamp resolution. Block-wide log indices supply ordering. The method cannot estimate delays across transactions.
+5. Both matched legs must be in the same receipt. The classifier returns `same_transaction: true`. Block timestamps belong to the shared block and block-wide log indices supply only ordering. Logger v2 exports preserve their original `payout_minus_burn_blocks: 0` field for compatibility with the existing capture and its pin. That legacy field encodes the same-transaction rule.
 
 Classify the paired token extinction and payment as primary at the manager leg. Contract inventory or other venues can fund the USDC. Superstate’s public disclosures describe an affiliated liquidity facility. Circle’s BUIDL purchase facility moves shares to a buyer and sits outside the primary burn-to-payout gate. [Issuer and operator descriptions](SOURCES.md#issuers-and-route-operators)
 
@@ -43,26 +43,38 @@ From the repository root, use Python 3.10 or later and curl. Use your local reso
 
 ```sh
 python -m unittest discover -s tests -v
-python scripts/kill_test.py
-python scripts/kill_test.py --live
-python scripts/kill_test.py --live --case ustb-routed
+python -m scripts.kill_test
+python -m scripts.kill_test --live
+python -m scripts.kill_test --live --case ustb-routed
 ```
 
 The single-case command verifies the routed receipt at block 26,499,700 and compares its historical manager and token implementations with the runtime and source pins. Use [Sources](SOURCES.md#logger-rpc-and-independent-checks) for an independent raw log check.
 
-### Reproduce the selected USTB window
+### Reproduce both USTB windows
 
 ```sh
-python -m scripts.verify_ustb_range
-python -m scripts.redemption_logger scan --db data/routed-smoke-v2.sqlite3 \
-  --from-block 26499700 --through-block 26499700
-python -m scripts.redemption_logger report --db data/routed-smoke-v2.sqlite3 |
-  jq -e '.coverage.complete and .funds.USTB.burn_buckets.matched_routed == 1'
+# No network
+python -m scripts.verify_ustb_range --window all --offline
+# Keyless Ethereum RPC
+python -m scripts.verify_ustb_range --window all
 ```
 
-The verifier bypasses the logger’s SQLite and collection code. It reads the USTB burn filter in 100-block slices from dRPC and BlockPI, compares both providers, cross-checks the complete USTB burn set in each PublicNode receipt and applies the shared matching rules against the [row-level pin](../evidence/ustb-selected-burns.json). To repeat the deployment spot checks, run the [manual check](#manual-deployment-checks) at 26499600 and 26501449. The routed receipt’s historical source check applies at its pinned block.
+The verifier bypasses the logger’s SQLite and collection code. The window labels `neutral` and `selected` identify the independent reviewer’s consecutive 7,200 blocks and the original selected 1,850 blocks. See the [selection and comparison](RESULTS.md#reviewer-window-payout-share). Each inclusive range has a timestamp at its first and last block. Those are UTC observations of block times, with no implication that every redemption request in the time span appears as a burn.
 
-Routed OUSG, attribution past the USTB manager recipient, other chains or assets, ambiguous batches, aborted attempts, delayed settlement, bank credit and upstream funding settlement require separate evidence.
+The live verifier checks finality and verifies the USTB token and RedemptionIdle implementation slots and runtime hashes at the two endpoints of each interval. Endpoint spot checks can miss transient changes. It reads the USTB zero-recipient Transfer filter in 100-block slices from dRPC and BlockPI, requires both log sets to agree, and compares each receipt’s complete burn set with PublicNode transaction, receipt and block data. A zero-to-zero Transfer is tracked separately from burns. Offline mode reclassifies the pinned log and receipt inputs, verifies the exact burn rows and returns count and exact raw-share totals by bucket. Each USTB share has 10^6 raw units. Count measures burn logs. Share percentages divide shares with the stated classification by all burned shares in that window. Two providers can share an omission. No receipt-trie proof is performed.
+
+### Search for later USTB credits
+
+```sh
+python -m scripts.verify_ustb_delayed
+python -m scripts.verify_ustb_delayed --live
+```
+
+The search starts from every `standalone_offchain_redeem` in the two pinned USTB windows. Larger ambiguous and bookkeeping burns are outside this screen because the token evidence alone leaves their purpose unresolved. At the burn block, only transactions later than the burn transaction count. The inclusive end is the earlier of burn block + 7,200 (roughly one day) or the last block before **2026-11-27 03:30 UTC**. The live search establishes that absolute boundary from agreed finalized headers. The pin records each exact end and its timestamp. Overlaps are queried once per destination and reported per burn. Several burns can share the same candidate transfer.
+
+dRPC and BlockPI enumerate USDC `Transfer` to the burning wallet, irrespective of sender, in at most 100- and 1,000-block slices respectively. They must agree, with the candidate blocks cross-checked against both providers' headers. The report groups credits by sender and reports the timestamp difference from the burn, in seconds. A later transaction in the same block has the same timestamp. The timing describes credit observations only. The net credit screen uses a symmetric 1% tolerance around estimated gross USDC. The gross estimate multiplies burned shares by the redemption manager’s historical oracle price at the end of the burn block. That is a plausibility check, with the regular-route accepted NAV, fees and payout instructions unknown. The oracle read uses dRPC archive state. BlockPI did not serve historical execution for the trial call. The [manager implementation](SOURCES.md#code-and-chain) documents the price function and its scaling.
+
+Attribution requires evidence linking this burn or an investor redemption ID to the specific amount, currency, payer, destination and payment transaction. A documented issuer-controlled sender strengthens the trail. The instant manager can also pay for other burns, withdraw treasury funds or fund an intermediary. An otherwise similar credit could be a purchase, another redemption, a loan, a self-transfer or a funding hop. The screen misses credits outside the horizon, other wallets, networks and assets, bank payments and possible split or netted payouts. See the [bounded results](RESULTS.md#later-usdc-credits).
 
 ## Manual finalized logger
 
@@ -89,15 +101,17 @@ SQLite binds to one chain, window and schema version. Each chunk commits its bou
 The selected interval is inclusive blocks **26,477,920–26,478,319** (400 blocks). Use a fresh v2 database and the default chunk size to reproduce the same evidence boundaries.
 
 ```sh
-mkdir -p data
-python -m scripts.redemption_logger scan --db data/logger-replay-v2.sqlite3 \
+mkdir -p "$HOME/scratch/rwa-redemption-clock"
+replay_dir=$(mktemp -d "$HOME/scratch/rwa-redemption-clock/replay.XXXXXXXX")
+python -m scripts.redemption_logger scan --db "$replay_dir/replay.sqlite3" \
   --from-block 26477920 --through-block 26478319 --max-chunks 2
-python -m scripts.redemption_logger scan --db data/logger-replay-v2.sqlite3 \
+python -m scripts.redemption_logger scan --db "$replay_dir/replay.sqlite3" \
   --from-block 26477920 --through-block 26478319
-python -m scripts.redemption_logger report --db data/logger-replay-v2.sqlite3 > data/logger-replay-v2.json
-cmp evidence/logger-backfill.json data/logger-replay-v2.json
-python -m scripts.redemption_logger scan --db data/logger-replay-v2.sqlite3 \
-  --from-block 26477920 --through-block 26478319
+python -m scripts.redemption_logger report --db "$replay_dir/replay.sqlite3" > "$replay_dir/replay.json"
+cmp evidence/logger-backfill.json "$replay_dir/replay.json"
+python -m scripts.redemption_logger scan --db "$replay_dir/replay.sqlite3" \
+  --from-block 26477920 --through-block 26478319 |
+  jq -e '.state == "complete" and .committed_chunks == 0'
 ```
 
 The first scan stops at the batch limit, the second completes the remaining 200 blocks and the third commits zero. The [raw RPC spot checks](SOURCES.md#logger-rpc-and-independent-checks) independently verify selected events.
@@ -115,18 +129,25 @@ python -m scripts.redemption_logger report --db data/prewindow-2026-v2.sqlite3 >
 python -m scripts.redemption_logger report --db data/year-end-2026-v2.sqlite3 > data/year-end-2026-v2.json
 ```
 
-At roughly 12 seconds per block, the load is about 7,200 blocks per day or 273,600 across 38 days. A full 64-chunk batch covers at most 6,400 blocks. At that pace allow two manual batches per day when catching up, about 43 full batches across the whole window at minimum, plus partial batches and retries. At 12 chunks per run the estimate is about 228 full batches. Actual throughput depends on endpoint availability and receipt volume. Use fewer chunks if needed. Resume the same database after `batch_limit`, timeout or error. After finalization of the exclusive boundary, repeat until the offline export shows `coverage.complete: true`. Publish actual covered intervals and counts if coverage remains partial.
+At roughly 12 seconds per block, the load is about 7,200 blocks per day or 273,600 across 38 days. A full 64-chunk batch covers at most 6,400 blocks. At that pace allow two manual batches per day when catching up, about 43 full batches across the whole window at minimum, plus partial batches and retries. At 12 chunks per run the estimate is about 228 full batches. Actual throughput depends on endpoint availability and receipt volume. Use fewer chunks if needed. Resume the same database after `batch_limit`, timeout or error. At **2027-01-08 01:15 UTC**, after finalization of the exclusive boundary, repeat both scans against the existing v2 databases until each report shows `coverage.complete: true`.
+
+```sh
+jq -e -s 'length == 2 and all(.[]; .coverage.complete == true)' \
+  data/prewindow-2026-v2.json data/year-end-2026-v2.json
+```
+
+Publish actual covered intervals and counts if coverage remains partial.
 
 ### Manual deployment checks
 
-Before each capture batch, compare the active Ethereum entries for both tokens and managers against the [registry commands](SOURCES.md#individual-source-checks). Inspect new entries and deprecation notices. Save dated outputs with the capture. Check code and proxy slots at the finalized head and before reporting at the first and last covered blocks. Repeat at suspected changes and receipt blocks under review.
+At manual capture and catch-up checkpoints, compare the active Ethereum entries for both tokens and managers against the [registry commands](SOURCES.md#individual-source-checks). Inspect new entries and deprecation notices. Save dated outputs with the capture. Check code and proxy slots at the finalized head and before reporting at the first and last covered blocks. Repeat at suspected changes and receipt blocks under review.
 
 ```sh
 # Replace finalized with a decimal block number to check archived state.
 python - finalized <<'PY'
 import json
 import sys
-from scripts.kill_test import DRPC, EVIDENCE, IMPLEMENTATION_SLOT, address, digest, require, rpc
+from scripts.kill_test import EVIDENCE, verify_runtime
 from scripts.redemption_logger import agreed_header, finalized_header
 
 arg = sys.argv[1]
@@ -136,19 +157,14 @@ print(block)
 cases = json.loads(EVIDENCE.read_text())
 for name in ("ousg", "ustb-routed"):
     for entry in cases[name]["contract_checks"]["code"]:
-        deployed = entry["deployed"]
-        if "proxy" in entry:
-            slot = rpc(DRPC, "eth_getStorageAt", entry["proxy"], IMPLEMENTATION_SLOT, tag)
-            require(address(slot[2:]) == deployed, f"implementation changed for {entry['proxy']}")
-        code = rpc(DRPC, "eth_getCode", deployed, tag)
-        require(digest(bytes.fromhex(code[2:])) == entry["bytecode_sha256"], f"runtime changed for {deployed}")
-        print(name, entry.get("proxy", deployed), deployed)
+        verify_runtime(entry, tag)
+        print(name, entry.get("proxy", entry["deployed"]), entry["deployed"])
 PY
 ```
 
 Review both USTB proxies’ explorer histories for `Upgraded(address)` events between checks. If an active deployment changes or a check fails, flag the affected block interval, preserve the evidence, and validate the deployment and route semantics before interpreting counts or continuing capture. Periodic checks can miss transient changes. The logger filters the configured addresses and cannot automatically discover a replacement manager.
 
-### Optional unattended capture
+### Approved unattended capture
 
-Rahil approved the installed timer on November 27. The hourly activation runs the baseline first and the year-end scan second, each limited to 12 chunks. Registry and deployment checks remain manual. Use the manual commands above to resume bounded batches and verify coverage.
+Rahil approved the installed timer on November 27. The guard covers **2026-11-30 00:00 UTC through 2027-01-08 00:00 UTC exclusive**. The hourly activation at minute 15 runs the baseline first and the year-end scan second, each limited to 12 chunks. Persistence is disabled and the timeout is 55 minutes. Registry and deployment checks, January 8 catch-up and coverage reporting remain manual.
 

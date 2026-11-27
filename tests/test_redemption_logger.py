@@ -222,6 +222,14 @@ class LoggerTest(unittest.TestCase):
         receipt["to"] = receipt["from"]
         self.assertEqual(logger.burn_bucket(burn, receipt), "offchain_redeem_or_book_entry")
 
+    def test_nonadjacent_marker_is_unclassified(self):
+        receipt = copy.deepcopy(CASES["ustb-offchain"]["receipt"])
+        burn, marker = receipt["logs"]
+        event = logger.supply_event(burn)
+        self.assertEqual(logger.burn_bucket(event, receipt), "standalone_offchain_redeem")
+        marker["index"] += 1
+        self.assertEqual(logger.burn_bucket(event, receipt), "unclassified_burn")
+
     def test_bridge_and_admin_markers_classify_supply_change(self):
         receipt = copy.deepcopy(CASES["ustb-offchain"]["receipt"])
         burn_log, marker = receipt["logs"]

@@ -30,7 +30,7 @@
       "recipient": "0x44cea07ff231a66cf3689cf4e4e1cf9f831e3988",
       "shares_raw": 8522243054371910686893,
       "usdc_raw": 999978967104,
-      "payout_minus_burn_blocks": 0,
+      "same_transaction": true,
       "ingress_log": 357,
       "burn_log": 358,
       "payout_log": 364,
@@ -87,7 +87,7 @@
       "recipient": "0xcf25fedb1a51edc27dba47c87c28be1c983168fb",
       "shares_raw": 500000000,
       "usdc_raw": 5646697000,
-      "payout_minus_burn_blocks": 0,
+      "same_transaction": true,
       "ingress_log": 476,
       "burn_log": 478,
       "payout_log": 477,
@@ -152,7 +152,7 @@
       "recipient": "0x0a4956a93fa13c34b84f5720b5499da9193fcf0d",
       "shares_raw": 44273074197,
       "usdc_raw": 500000044278,
-      "payout_minus_burn_blocks": 0,
+      "same_transaction": true,
       "ingress_log": 330,
       "burn_log": 332,
       "payout_log": 331,
@@ -461,7 +461,7 @@
       "burn_log": 277,
       "payout_log": 276,
       "event_log": 279,
-      "payout_minus_burn_blocks": 0
+      "same_transaction": true
     },
     "contract_checks": {
       "code": [

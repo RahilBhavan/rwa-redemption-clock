@@ -1,0 +1,190 @@
+{
+  "accessed_utc": "2026-11-27",
+  "sources": [
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1786958/000165558926000970/c485bpos.htm",
+      "status": "HTTP 403 from curl"
+    },
+    {
+      "url": "https://www.franklintempleton.com/forms-literature/download-preview/9001-P",
+      "bytes": 496277,
+      "sha256": "93e2fe9eb41bea0186ad0c233a156a866ecdd0126858bee1ca5f13f8d23155d8"
+    },
+    {
+      "url": "https://www.franklintempleton.com/press-releases/news-room/2024/franklin-templeton-enables-usdc-conversions-on-benji-investments-platform",
+      "bytes": 60519,
+      "sha256": "a88c6ceaee887db0bef35f6bea7be01f648456e50274cda690894be9d31684f7"
+    },
+    {
+      "url": "https://digitalassets.franklintempleton.com/benji/benji-contracts/",
+      "bytes": 135956,
+      "sha256": "09012733abc18618440e50d59f35112c083eadbffcf010fff0f53a00454b4186"
+    },
+    {
+      "url": "https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652/3",
+      "bytes": 46347,
+      "sha256": "749510201e5bf53e5d01aa219ece56f28a97373423ec27df6ccc8f56454a525e",
+      "representation": "post 3 cooked HTML plus trailing LF"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/2013810/000201381026000002/0002013810-26-000002-index.htm",
+      "status": "HTTP 403 from curl"
+    },
+    {
+      "url": "https://www.circle.com/pressroom/circle-announces-usdc-smart-contract-for-transfers-by-blackrocks-buidl-fund-investors",
+      "bytes": 214228,
+      "sha256": "10cbfacfd3b7141020703b81c3158ca7fb817127daa76db2a3c80cd1d11efba5"
+    },
+    {
+      "url": "https://blog.uniswap.org/unlocking-defi-liquidity-for-buidl",
+      "bytes": 155325,
+      "sha256": "f57a88a4f1e64885e1ec0ccf3b2e86c834ae1155282091071f14196c0ed4834c"
+    },
+    {
+      "url": "https://investors.securitize.io/news/news-details/2026/Securitize-and-Ethena-Launch-100-Million-Liquidity-Facility-for-BlackRocks-BUIDL/",
+      "status": "HTTP 403 from curl"
+    },
+    {
+      "url": "https://www.prnewswire.com/news-releases/securitize-and-ethena-launch-100-million-liquidity-facility-for-blackrocks-buidl-302937776.html",
+      "bytes": 185725,
+      "sha256": "5f9f0a45b01ba40c500e4339524b78a207f1d675a9ef9fe1aee1c7230b6f2e6a"
+    },
+    {
+      "url": "https://www.circle.com/usyc",
+      "status": "HTTP 403 from curl"
+    },
+    {
+      "url": "https://www.circle.com/blog/usyc-now-available-on-solana",
+      "bytes": 225979,
+      "sha256": "c2f8b6aace9221ecf496919ab73399100cc72d2b0c97d2416d18d6d962c67c10"
+    },
+    {
+      "url": "https://help.circle.com/support/en/usyc-subscription-redemption-and-functionality-explained?id=kb_article_view&sysparm_article=KB0010561",
+      "bytes": 223253,
+      "sha256": "73345626f41233332d95e7912499cff2cb4c8f6a4a3ea8b63c62477fa4a99d25"
+    },
+    {
+      "url": "https://developers.circle.com/tokenized/usyc/subscribe-and-redeem.md",
+      "bytes": 8285,
+      "sha256": "5bd759e3464b1c834a487a17a87e6c20822bed1cd4c573e9b939a87f749852da"
+    },
+    {
+      "url": "https://developers.circle.com/tokenized/usyc/smart-contracts.md",
+      "bytes": 6861,
+      "sha256": "2e7164e768eaf3a8ffcef90021ce53364224d4b98904cadea7df41c652d6f425"
+    },
+    {
+      "url": "https://docs.ondo.finance/general-access-products/usdy/basics.md",
+      "bytes": 7715,
+      "sha256": "836aefa238f2ff5f262a314d15bbec1c33553e0432cb15131a0442b67f9c5f7b"
+    },
+    {
+      "url": "https://docs.ondo.finance/general-access-products/usdy/important-notes.md",
+      "bytes": 5669,
+      "sha256": "5b8b5b7a7c0a40c8847a06a2b2fe2de276b9f1f5f825e17a7636b878671468cf"
+    },
+    {
+      "url": "https://ondo.finance/blog/usdy-continuous-pricing",
+      "bytes": 105230,
+      "sha256": "0dfbfce8a8cabe03ec9d2279bdbeeadfa501c75e5b85613fb359d2859b1f802d"
+    },
+    {
+      "url": "https://docs.ondo.finance/general-access-products/usdy/rate-limits.md",
+      "bytes": 3103,
+      "sha256": "09969e3b793dc600a93e7eadfb13e6d9be6fc763e92f71febdd35a72c8f43a00"
+    },
+    {
+      "url": "https://docs.ondo.finance/general-access-products/usdy/eligibility.md",
+      "bytes": 9099,
+      "sha256": "5b098a99fd57f1e33af065a3e55bcbc93630ffd7edbc2ddbc563ecd949a7c67f"
+    },
+    {
+      "url": "https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md",
+      "bytes": 8836,
+      "sha256": "98bf98faad0a5c95f3700f148d8ece3cf9f98edf1db3e39bd14395679532443d"
+    },
+    {
+      "url": "https://docs.ondo.finance/addresses.md",
+      "bytes": 34039,
+      "sha256": "ebe5453832610c12939c93e5b642173ca2de732585997a9d2474f649e234a1bc"
+    },
+    {
+      "url": "https://forum.arbitrum.foundation/t/ondo-finance-usdy-llc-step-application/23593",
+      "bytes": 46738,
+      "sha256": "32cf935c3bd6479cc6e75ed125fb816cfb0baf32067503bc62e36e446433d9e4"
+    },
+    {
+      "url": "https://www.mfsa.mt/wp-content/uploads/2025/12/Ondo-Global-Markets-BVI-Limited-Base-Prospectus-Document-dated-11-November-2025.pdf",
+      "bytes": 1904632,
+      "sha256": "2b8606dca6786888a7f0b8a49dc49acd2aba95cccc28684c75cd5279dd31b89d"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/overview.md",
+      "bytes": 4852,
+      "sha256": "ed4321b94d6011cd99ff6f6a13493d4ec0aec418d75063b4940bddf2fca09a7c"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/technical.md",
+      "bytes": 745,
+      "sha256": "717f0765003937ae50c4be019ef10a8442cdab1ab6d590a814d0c6e80efb6ba1"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/redeeming.md",
+      "bytes": 3088,
+      "sha256": "b7c515ed38ab89bc3a51e14fb8fe4b52ef8bad6f1f9b11c192879e15d8547cdb"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/instant-limits.md",
+      "bytes": 2601,
+      "sha256": "819b21f57505323ab0fa0c141eaec7984f351a4f9e64f765e799671d39db8143"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/other.md",
+      "bytes": 710,
+      "sha256": "40543445c5607b51e94a09d775b130cdbdbf7adcb58888bd763e190cbc4e5a4a"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/investing.md",
+      "bytes": 3255,
+      "sha256": "8d1cc1f03ba62bc5208c569f2bacf967591a3f5c81ed5f006ea7bed327e0beaf"
+    },
+    {
+      "url": "https://docs.ondo.finance/qualified-access-products/ousg/important-notes.md",
+      "bytes": 4870,
+      "sha256": "83c02be580c21cad2d58c4cbf7ff3b963699875c6f1a73e32f98b1588b03443b"
+    },
+    {
+      "url": "https://drive.google.com/drive/folders/1ox0c69HXKSOmAOYp0QT2YeMolZMxhhng?usp=sharing",
+      "status": "sign-in required"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1957431/000195743125000001/xslFormDX01/primary_doc.xml",
+      "status": "HTTP 403 from curl"
+    },
+    {
+      "url": "https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html",
+      "bytes": 496205,
+      "sha256": "142c1b4ddab21ba5a7f0f1aa2ff59917d366feb12d54411b498c4362ebf37ff8"
+    },
+    {
+      "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md",
+      "bytes": 4109,
+      "sha256": "39cae020358022bd38a691d17cb3576cc36962641961943f56f8a405e6d37456"
+    },
+    {
+      "url": "https://docs.superstate.com/investors/tokenized-funds/redeem.md",
+      "bytes": 2828,
+      "sha256": "b4b54c1119c24dc06ed617569f8240041e2ab064b100459f3d156681b5273212"
+    },
+    {
+      "url": "https://docs.superstate.com/investors/smart-contracts.md",
+      "bytes": 17737,
+      "sha256": "52477aa909087508a0b45fe4e0f38b460221001596803495c98de4d963873d4d"
+    },
+    {
+      "url": "https://superstate.com/assets/ustb",
+      "bytes": 316062,
+      "sha256": "14c513954a9dc2e9a57d378ce03ab7245bc283f16d6dd9adb540210f1cae71e3"
+    }
+  ]
+}

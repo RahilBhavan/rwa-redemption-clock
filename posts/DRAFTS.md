@@ -1,27 +1,27 @@
 # Redemption clock · X drafts
 
-Text-only drafts for Rahil’s RWA audience. The linked evidence can go in replies.
+Text-only drafts. The evidence links point to the public repository and can go in the corresponding replies after the repair is published.
 
-## Same transaction, different log order
+## What a burn reveals
 
-In three pinned direct redemptions, one OUSG burn came before its USDC payout and two USTB payouts came before their burns. The matcher requires both legs in one transaction. Zero blocks is a feature of that rule. Request-to-payment time is still unknown.
+Across roughly a day on Ethereum in November 2026, 5.3% of burned USTB shares could be linked to a USDC payout in the same transaction. Burn records alone leave the rest unresolved.
 
-[Named receipts and sample limits](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#historical-kill-test-passed-for-two-distinct-funds)
+[Exact window, share denominator and reproduction](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#reviewer-window-payout-share)
 
-## What a USTB burn can show
+## A burn can be bookkeeping
 
-I checked 16 USTB burns in 1,850 selected Ethereum blocks. Five had direct USDC payouts, ten had manager payouts to an intermediary, and one standalone burn had no USDC transfer in its receipt. Later settlement and the ultimate beneficiary of routed payouts are unknown.
+One burn accounted for 79.6% of the USTB shares burned in the November 24–25 window. Its receipt leaves open whether it began a redemption or moved shares to book entry.
 
-[Window, counts and exclusions](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#selected-ustb-burn-window)
+[The unresolved burn, receipt and command](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-largest-unresolved-burn)
 
-## BUIDL has separate clocks
+## A credit needs a link
 
-In March 2025, Securitize described daily BUIDL redemption via USD or USDC and a $250,000 minimum unless redeeming in full. Its 3 p.m. ET cutoff covered same-day USD wire processing. Circle’s separate USDC share purchase was discretionary.
+After a standalone USTB burn, USDC reached the same wallet about seven hours later. The transfer has no public link to that redemption. Timing alone can overstate what the chain proves.
 
-[March 20, 2025 disclosure and documented exit routes](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#six-product-route-comparison-as-of-2026-11-26)
+[Candidate credit, timestamp calculation and raw receipt](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-amount-screen-candidate)
 
-## What the backfill measures
+## BUIDL’s wire cutoff
 
-Across 400 consecutive Ethereum blocks, I found one OUSG burn and one USTB burn. Both matched same-transaction USDC payouts. The scan starts just before a known OUSG redemption and repeats that receipt. That verifies the replay. Fund-wide payout timing is still open.
+In March 2025, Securitize stated a 3 p.m. New York cutoff for same-day USD wire processing on BUIDL. It was a processing clock. When the bank credited the investor is a separate question.
 
-[Block range, per-fund counts and sample selection](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#pinned-contiguous-backfill)
+[Distributor wording and command](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#buidl-wire-cutoff)

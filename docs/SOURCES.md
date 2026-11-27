@@ -1,6 +1,23 @@
 # Sources
 
-All sources below were accessed 2026-11-26 UTC. Publication or explorer verification dates appear where available. Issuer guides can change. The hashes identify the Markdown bytes reviewed on that date, and the descriptions summarize the mechanics used in the study. The repository stores selected public ledger fields and derived tables. Issuer documents and explorer source responses are retrieved from their publishers. To compare a download with a recorded SHA-256, stream the response with `curl -fsSL URL | sha256sum`. A changed hash can indicate that the publisher updated the source.
+Unless otherwise marked, sources were accessed 2026-11-26 UTC. Publication or explorer verification dates appear where available. The repository stores public ledger inputs and derived rows, with SHA-256 pins for publisher responses. Fetch issuer documents from their publishers under the applicable third-party terms. HTML hashes can change with page generation, localization or maintenance. Read the relevant passage again if a hash changes.
+
+## Issuer source fingerprints
+
+The [2026-11-27 manifest](../evidence/issuer-source-hashes.json) lists the public sources mapped to the six-product table, with raw-response SHA-256 and byte counts where curl returned the document. It preserves the earlier BENJI PDF and decoded BUIDL distributor post hashes. The issuer-issued PR Newswire copy fingerprints the Securitize/Ethena launch that returned HTTP 403 at the canonical investor-relations URL. Circle’s product FAQ was readable in the public text view and returned HTTP 403 to curl. The hashed Circle launch and support pages supply the timing and access evidence. The manifest records unavailable downloads explicitly, including the Google offering folder and the SEC pages. BENJI’s issuer PDF supplies the prospectus text and the two Form D filings supply identity and offering context. Private terms remain unverified.
+
+From the repository root, the following commands independently check the exact BENJI and BUIDL bytes.
+
+```bash
+set -o pipefail
+curl -fsSL https://www.franklintempleton.com/forms-literature/download-preview/9001-P |
+  sha256sum
+curl -fsSL https://forum.arbitrum.foundation/t/securitize-markets-buidl-step-application/23652.json |
+  jq -r '.post_stream.posts[] | select(.post_number == 3) | .cooked' |
+  sha256sum
+```
+
+For other successful entries compare `curl -fsSL URL | sha256sum` against the manifest. For any live-read restriction, use the listed publisher alternative and the [passage checks](#six-product-source-checks).
 
 ## Issuers and route operators
 
@@ -73,7 +90,7 @@ Accessed 2026-11-26 UTC.
 | Source | Role and observation |
 | --- | --- |
 | [Ethereum JSON-RPC API](https://ethereum.org/developers/docs/apis/json-rpc/) | Primary technical reference for `finalized`, block/receipt lookups and positional `eth_getLogs` topics. |
-| [dRPC Ethereum RPC](https://eth.drpc.org), [BlockPI Ethereum RPC](https://ethereum.public.blockpi.network/v1/rpc/public) | Public delivery of primary ledger data. Both supplied finalized headers, historical block pins, and the matching mint/burn log sets. dRPC supplied the full transactions and receipts for the logger backfill. For the selected USTB audit the two providers agreed on all 16 zero-recipient Transfer logs and PublicNode supplied their transactions, headers and complete receipts. dRPC rejected trial ranges of 512 blocks and larger, and accepted the 100-block production chunks. |
+| [dRPC Ethereum RPC](https://eth.drpc.org), [BlockPI Ethereum RPC](https://ethereum.public.blockpi.network/v1/rpc/public) | Public delivery of primary ledger data. Both supplied finalized headers, historical block pins, and the matching mint/burn log sets. dRPC supplied the full transactions and receipts for the logger backfill. For the two USTB windows the providers agreed on all 16 selected and 22 reviewer-window burn logs. PublicNode supplied their transactions, block timestamps and full receipts. dRPC rejected trial ranges of 512 blocks and larger, and accepted the 100-block production chunks. |
 | [Flashbots Ethereum Protect RPC](https://rpc.flashbots.net), [PublicNode Ethereum RPC](https://ethereum-rpc.publicnode.com) | Public delivery of primary ledger data for spot checks. Flashbots served separate 50-block all-`Transfer` reads by fund. PublicNode served individual receipts for the two burns from those reads. PublicNode returned HTTP 403 for historical range logs. The checks below use read methods only. |
 
 Run from the repository root. This spot check scans the first 50 pinned blocks per token using only the `Transfer` signature in the RPC filter. It filters zero addresses locally and checks the selected raw receipt logs against the pinned payload without invoking the logger or payout classifier.
@@ -140,6 +157,16 @@ for log in receipt["logs"]:
         print(index, log["address"], log["topics"], log["data"])
 PY
 ```
+
+## Prior-art dashboards and delayed screen
+
+Accessed 2026-11-27 UTC. These pages are primary sources for their own published displays.
+
+- [RWA.xyz Treasury Funds](https://app.rwa.xyz/treasuries) lists aggregate flows, transfer volume and holders. It is a third-party aggregator for underlying fund facts.
+- [Superstate USTB dashboard](https://superstate.com/assets/ustb) publishes NAV, AUM and network/book-entry balances.
+- [Ondo OUSG dashboard](https://ondo.finance/ousg) publishes TVL, portfolio composition and attestation links.
+
+For the [later USDC search](METHOD.md#search-for-later-ustb-credits), dRPC and BlockPI supplied the recipient-filtered USDC logs and agreed block headers. The same dRPC archive supplied the USTB manager’s `getChainlinkPrice()` response and historical `CHAINLINK_FEED_PRECISION()` value, which the live check verifies as 10^6. The deployed source is linked in [Code and chain](#code-and-chain). PublicNode supplied the candidate’s full receipt. A PublicNode trial for the historical USDC filter returned HTTP 403 and yielded no coverage claim. Circle's USDC address and Superstate's portal payout description are in [Issuers and route operators](#issuers-and-route-operators).
 
 ## Six-product source mapping
 
