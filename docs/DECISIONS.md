@@ -33,3 +33,7 @@ Repair verification re-read the routed receipt, its historical runtime and explo
 
 - The round-one reviewer reran `python -m scripts.verify_ustb_range` and the 400-block v2 [replay sequence](METHOD.md#replay-the-pinned-historical-backfill) at historical SHA `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`. The two providers agreed on the 16 selected burns, and the replay matched the pinned JSON byte for byte with zero chunks committed on the third scan. This supersedes the earlier timeout status.
 - Keep the original SHAs in the historical review record. The public-history rewrite changed commit identities. Separate the public packaging from the findings and repairs tracked in [Quality review](QUALITY.md).
+
+## 2026-11-27 · Capture and licensing
+
+Rahil approved MIT for project code and confirmed that the parent thread installed the hourly capture timer. The guarded interval starts November 30 UTC to include the baseline. Each activation runs at minute 15 UTC with one-second accuracy, persistence disabled and a 55-minute timeout. The January 8 catch-up, verification and report remain manual.

@@ -150,5 +150,5 @@ Review both USTB proxies’ explorer histories for `Upgraded(address)` events be
 
 ### Optional unattended capture
 
-Unattended execution requires separate owner approval. Use the manual commands above to resume bounded batches and verify coverage.
+Rahil approved the installed timer on November 27. The hourly activation runs the baseline first and the year-end scan second, each limited to 12 chunks. Registry and deployment checks remain manual. Use the manual commands above to resume bounded batches and verify coverage.
 

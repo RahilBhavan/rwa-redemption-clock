@@ -17,7 +17,11 @@ In a selected 1,850-block USTB window, 5 of 16 burns had direct payouts, 10 had 
 
 **NOT DONE — future observations.** The November 30 UTC baseline and December 1 through January 7 UTC capture are future work. Use the separate v2 databases and manual deployment checks in [METHOD](docs/METHOD.md#manual-year-end-capture). Even complete coverage records the configured onchain events only.
 
-**Unattended capture requires separate owner approval.** Until then, use manual batches and complete the coverage checks in Method.
+**November 30, 2026 through January 7, 2027 UTC.** Rahil approved the installed hourly timer. At minute 15 each hour it runs the November 30 baseline scan first, then the year-end scan, each capped at 12 chunks. The guard confines execution to November 30 00:00 through January 8 00:00 UTC (exclusive). The parent thread verified the guard and a throwaway capture. Perform the registry and deployment checks in Method manually throughout the window.
+
+**January 8, 2027, 01:15 UTC.** After finality, run both manual catch-up commands in Method until both exports show `coverage.complete: true`. Check registry entries and implementation history, then report actual UTC/block coverage and burn buckets for each database. Identify any missing intervals in the report.
+
+Rahil selected MIT for the project code. Third-party material retains its own terms.
 
 ## Public repository
 

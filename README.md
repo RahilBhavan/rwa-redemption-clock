@@ -59,10 +59,10 @@ The study uses issuer and regulator material checked on November 26, 2026, plus 
 - This is independent research. The author has no affiliation with the issuers or route operators studied.
 - The selected receipts establish that these onchain payouts occurred. The sample cannot estimate how often burns lead to payouts.
 - Request-to-payment delay, bank credit, final beneficiaries of routed payouts and underlying Treasury settlement remain unmeasured.
-- Year-end observations remain pending. The logger runs manually unless the owner separately approves unattended capture.
+- Year-end observations remain pending. Hourly capture is configured for the November 30 baseline and December 1 through January 7 observation window.
 
 ## License
 
-No license file yet. Any future project license would cover this project's code only. Third-party filings, documents and data retain their own terms.
+The project code is licensed under the [MIT License](LICENSE). Third-party filings, documents and data retain their own terms.
 
 Part of [Rahil Bhavan's projects](https://github.com/RahilBhavan).
