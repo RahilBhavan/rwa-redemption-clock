@@ -10,7 +10,8 @@ Purpose: document a reproducible finding about how tokenized Treasury funds rede
 
 Authority:
 - Allowed: local code and Git commits, keyless public RPC reads, public web pages and public filings.
-- Not allowed without Rahil: posting or scheduling on X, creating or pushing GitHub repos (public or private), emailing or contacting any protocol, issuer or person, any onchain transaction (including testnet with real keys), paid APIs or keys, recurring timers or scheduled tasks (a passive logger may be written and run manually or in a bounded foreground/background session; installing a timer needs Rahil).
+- Rahil authorized public GitHub publication to `RahilBhavan/rwa-redemption-clock`. Astra alone handles repository creation and all pushes.
+- Separate owner approval is required for posting or scheduling on X, contacting any protocol, issuer or person, onchain transactions (including testnet with real keys), paid APIs or keys, and recurring timers or scheduled tasks. A passive logger may run manually in bounded sessions.
 - Any separately authorized local reference data is read-only. Work from copies in ignored `data/`. Existing data-provider restrictions apply.
 - Run heavy tests and long data pulls through the operator’s local resource controls.
 - Keep scratch work outside the repository on disk. Remove only your own task files.

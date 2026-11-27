@@ -39,7 +39,7 @@ PublicNode supplied transaction, block and receipt reads. PublicNode returned HT
 
 ## Reproduce
 
-From the repository root, use Python 3 and curl. Use your local resource controls for long pulls.
+From the repository root, use Python 3.10 or later and curl. Use your local resource controls for long pulls.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -80,7 +80,7 @@ Unmatched burns retain the classifier’s rejection reason. Later and offchain p
 
 Each invocation snapshots the lower of dRPC’s and BlockPI’s finalized heights, checks the hash on both and scans inclusive chunks of at most 100 blocks. Both providers must agree on the mint and burn logs, including empty chunks. For each observed transaction, the logger cross-checks the full receipt and input against an agreed header and the complete set of its share supply logs. Each new chunk’s first block must extend the preceding checkpoint. Both providers can make the same omission, and there is no receipt-trie proof. See [RPC sources and spot checks](SOURCES.md#logger-rpc-and-independent-checks).
 
-SQLite binds to one chain, window and schema version. Each chunk commits its boundary headers, receipts, events and coverage atomically. On a failed read, malformed evidence, provider disagreement or stale writer, rerun to resume from the first uncommitted block. The v2 format requires a fresh database. Keep v1 files intact and read them with the v1 code at a3c42da or replay their windows into fresh v2 files. Both v2 commands reject v1 files explicitly.
+SQLite binds to one chain, window and schema version. Each chunk commits its boundary headers, receipts, events and coverage atomically. On a failed read, malformed evidence, provider disagreement or stale writer, rerun to resume from the first uncommitted block. The v2 format requires a fresh database. Keep v1 files intact and read them with the v1 code in commit `1ff01ad` (subject: “Capture finalized supply events and retain unmatched burns”) or replay their windows into fresh v2 files. Both v2 commands reject v1 files explicitly.
 
 `scan` reports the finalized head, number of chunks committed and its state. `batch_limit` means finalized work remains. `waiting_for_start` and `waiting_for_finality` indicate future coverage. `report` exports a consistent offline snapshot, including burn buckets and `coverage.complete`. For block scans, both requested ends must be covered. For date scans, the stored exclusive-stop header and its predecessor must close the stored contiguous prefix. A partial scan can learn the stop boundary before it reaches it.
 
@@ -89,6 +89,7 @@ SQLite binds to one chain, window and schema version. Each chunk commits its bou
 The selected interval is inclusive blocks **26,477,920–26,478,319** (400 blocks). Use a fresh v2 database and the default chunk size to reproduce the same evidence boundaries.
 
 ```sh
+mkdir -p data
 python -m scripts.redemption_logger scan --db data/logger-replay-v2.sqlite3 \
   --from-block 26477920 --through-block 26478319 --max-chunks 2
 python -m scripts.redemption_logger scan --db data/logger-replay-v2.sqlite3 \

@@ -4,6 +4,7 @@
 - Reviewer: claude-opus-5-5. The builder was GPT-6.2 Sol and the orchestrator GPT-6.2 Astra, so the reviewer is from a different model family.
 - Reviewed HEAD: `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`
 - Reviewed at: 2026-11-27T03:35Z
+- The reviewed SHA identifies the original commit before the public-history rewrite. Scores and findings describe that review.
 - Overall: **5/10**, the lowest dimension score. Answer, usefulness and the post kit each score 5.
 
 | Dimension | Score | One-line reason |

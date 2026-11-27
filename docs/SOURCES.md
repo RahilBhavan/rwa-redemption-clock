@@ -1,6 +1,6 @@
 # Sources
 
-All sources below were accessed 2026-11-26 UTC. Publication or explorer verification dates appear where available. Issuer guides can change. The hashes identify the Markdown bytes reviewed on that date, and the excerpts record the specific mechanics relied on.
+All sources below were accessed 2026-11-26 UTC. Publication or explorer verification dates appear where available. Issuer guides can change. The hashes identify the Markdown bytes reviewed on that date, and the descriptions summarize the mechanics used in the study. The repository stores selected public ledger fields and derived tables. Issuer documents and explorer source responses are retrieved from their publishers. To compare a download with a recorded SHA-256, stream the response with `curl -fsSL URL | sha256sum`. A changed hash can indicate that the publisher updated the source.
 
 ## Issuers and route operators
 

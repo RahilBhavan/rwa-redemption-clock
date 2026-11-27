@@ -11,7 +11,7 @@ In a selected 1,850-block USTB window, 5 of 16 burns had direct payouts, 10 had 
 - Sol built each slice. Astra reproduced the original six live receipt checks, historical implementation pins, issuer source checks and the original 400-block database replay. Its export matched the pin byte for byte and repeating it committed zero chunks.
 - Sonnet independently reviewed the numbers, code and drafts at a3c42da. Sol completed the single repair round in 2ce2052. The [decision log](docs/DECISIONS.md) records the findings and dispositions.
 - After repair, Astra passed all 26 tests, replayed the routed receipt and its one-block v2 capture live, checked all 16 selected receipt hashes, burn indices and matched payout destinations against PublicNode, and checked the revised issuer source commands. Reclassifying the previously live-replayed 400 blocks reproduced every v2 evidence chunk.
-- The initial live rerun timed out before a fresh post-repair two-provider range audit and 400-block end-to-end replay. The 16-receipt check corroborates the individual observations. It does not independently re-enumerate the full range after repair. Some linked pages were inaccessible during independent review, including the USYC FAQ. OUSG offering documents behind sign-in and investor-specific private terms remain unverified.
+- On 2026-11-27 the round-one reviewer completed the fresh two-provider audit (`python -m scripts.verify_ustb_range`) and the 400-block v2 [replay sequence](docs/METHOD.md#replay-the-pinned-historical-backfill) at historical SHA `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`. Both matched their pins. The replay exported byte-identical JSON and the third scan committed zero chunks. The [review](docs/QUALITY.md) lists checks the reviewer skipped, including the OUSG offering documents behind sign-in and the USYC FAQ.
 
 ## Year-end capture and Rahil’s decisions
 
@@ -19,4 +19,8 @@ In a selected 1,850-block USTB window, 5 of 16 burns had direct payouts, 10 had 
 
 **Unattended capture requires separate owner approval.** Until then, use manual batches and complete the coverage checks in Method.
 
-**Publication decision:** Rahil chooses whether and when to post the local drafts. No timer was installed, content published or repository pushed.
+## Public repository
+
+Rahil authorized public GitHub publication to `RahilBhavan/rwa-redemption-clock`. Astra alone handles repository creation and all pushes. The public branch history was rewritten to remove private operational details and use a public GitHub noreply identity. Review and repair SHAs in this record refer to the original history.
+
+The [quality review](docs/QUALITY.md) records the unchanged round-one score of 5/10 and the open research repairs. Rahil decides whether and when to post the drafts on X.
