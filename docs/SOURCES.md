@@ -166,7 +166,35 @@ Accessed 2026-11-27 UTC. These pages are primary sources for their own published
 - [Superstate USTB dashboard](https://superstate.com/assets/ustb) publishes NAV, AUM and network/book-entry balances.
 - [Ondo OUSG dashboard](https://ondo.finance/ousg) publishes TVL, portfolio composition and attestation links.
 
-For the [later USDC search](METHOD.md#search-for-later-ustb-credits), dRPC and BlockPI supplied the recipient-filtered USDC logs and agreed block headers. The same dRPC archive supplied the USTB manager’s `getChainlinkPrice()` response and historical `CHAINLINK_FEED_PRECISION()` value, which the live check verifies as 10^6. The deployed source is linked in [Code and chain](#code-and-chain). PublicNode supplied the candidate’s full receipt. A PublicNode trial for the historical USDC filter returned HTTP 403 and yielded no coverage claim. Circle's USDC address and Superstate's portal payout description are in [Issuers and route operators](#issuers-and-route-operators).
+### Shared burn and credit evidence
+
+The first November 27 historical build used Tenderly alongside BlockPI for logs and headers and alongside Nodies for historical calls, with Tenderly supplying intermediary contract state. The original brief prohibited Tenderly, including public or keyless use. The publication scrub omitted that restriction. The corrected verifier uses the feeds below and compares fresh reads to the ledger evidence. The prior run remains attributed to its original sources.
+
+- [dRPC](https://eth.drpc.org) and [BlockPI](https://ethereum.public.blockpi.network/v1/rpc/public) cover the shared Ethereum burn census and headers, recipient-agnostic USDC searches, destination audits and the bounded vault follow-up. They also supplied the original USTB ranges and same-wallet credit control.
+- dRPC and [Nodies](https://eth-pokt.nodies.app) supply independent historical calls for oracle price and precision and the USDC minter role. dRPC supplies historical intermediary slots and runtime, with block hashes checked against the receipt pins and runtime checked against Blockscout.
+- [PublicNode](https://ethereum-rpc.publicnode.com) supplies transaction, receipt and block data. The pins retain only the receipt fields and events used in the analysis. The bounded USDC searches retain counts and fingerprints of all normalized transfers plus the hits, so checking the full population requires live reads.
+
+[Rerun and comparison commands](METHOD.md#shared-burn-census-and-cross-wallet-search) · [Compressed burn inputs](../evidence/study-burns.json.gz) · [Credit and deployment pin](../evidence/ustb-cross-wallet.json).
+
+The November 27 permitted-feed rerun matched both minimized pins. All four live modes reproduced the offline report byte for byte. The minimized evidence files have the following digests.
+
+```text
+372e57ad7c9f4a83ce5dc6a857793f7e04e5e483c4480c1710810dd280d785d7  evidence/study-burns.json.gz
+cc9d6bf01d60f533b7c9d3dd164a313002be999fdbe31738eec63f42f2b1c15a  evidence/ustb-cross-wallet.json
+```
+
+### Intermediary contracts
+
+- **Midas**, checked November 27, 2026. The [official Ethereum mTBILL registry](https://docs.midas.app/resources/smart-contracts-registry#ethereum) names the mTBILL token and instant redemption vault `0x569d7dccbf6923350521ecbc28a555a500c4f0ec`. The registry was accessible in the public web text view. The shell request returned HTTP 403. The [verified vault implementation](https://eth.blockscout.com/address/0x489a797714708cf088d158714a376d8ff740d701?tab=contract) contains `RedemptionVaultWithUSTB._checkAndRedeemUSTB` and the inherited `ManageableVault.withdrawToken` guarded by `onlyVaultAdmin`. The [proxy](https://eth.blockscout.com/address/0x569d7dccbf6923350521ecbc28a555a500c4f0ec?tab=contract), runtime and two withdrawals identify the onchain actor and action. The registry supplies product identity.
+- **Frax**, checked November 27, 2026. [FraxNet's coordinator documentation](https://docs.frax.com/fraxnet/contracts/rwaRedemptionCoordinator) describes frxUSD → RWA → USDC and the [official custodian registry](https://github.com/FraxFinance/docs/blob/master/pages/fraxnet/addresses/fraxnet-custodians.mdx) names the Ethereum frxUSD-USTB custodian. The [verified implementation](https://eth.blockscout.com/address/0x941be12d710f6333ffc8c8e1eded53b329fd3ee7?tab=contract) and archived EIP-1967 state link `RWARedemptionCoordinator` to the [coordinator proxy](https://eth.blockscout.com/address/0x19d7df1387e7722fccce2aab4b7ffc72e6592934?tab=contract). The receipt at block 26,489,090 supplies the specific frxUSD, USTB and USDC legs.
+- **USDC role**, checked November 27, 2026. [Circle's Solidity source](https://github.com/circlefin/stablecoin-evm/blob/master/contracts/v1/FiatTokenV1.sol) defines `isMinter(address)`. The corrected verifier compares the historical return value from dRPC and Nodies for the observed USDC sender at the credit blocks. That is an onchain permission. The payer's corporate identity and authorization for any specific USTB redemption remain unverified.
+- **Dust label**, checked November 27, 2026. [Blockscout's contract record](https://eth.blockscout.com/api/v2/smart-contracts/0x774a36b3d29dbecd9582a9fa3918de2dca398807) identifies a `Poisoner` implementation behind the sender of six of the eight dust credits. This explorer label is ancillary. The dust classification uses canonical USDC transfer amounts in the historical pin. A similar-looking sender supplies the other two dust credits.
+
+```sh
+python -m scripts.verify_redemption_study --live contracts
+curl -fsS https://eth.blockscout.com/api/v2/smart-contracts/0x774a36b3d29dbecd9582a9fa3918de2dca398807 |
+  jq '.implementations[] | {address_hash, name}'
+```
 
 ## Six-product source mapping
 

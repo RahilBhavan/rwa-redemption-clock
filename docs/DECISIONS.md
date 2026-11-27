@@ -37,7 +37,7 @@ Repair verification re-read the routed receipt, its historical runtime and explo
 ## 2026-11-27 · Round-one gap repair
 
 - Keep the independent reviewer’s exact consecutive-block comparison, and report each burn category by logs and shares alongside the activity-selected interval. Include all burns in the denominator. Preserve uncertainty about bookkeeping, later payment and ultimate beneficiaries. See [comparison and exact pins](RESULTS.md#reviewer-window-payout-share).
-- Screen every standalone burn to the burning address through burn block + 7,200 or the last finalized block before the fixed historical cutoff. The short selected-window follow-up is explicitly right-censored. Retain all credits and distinguish the single amount-screen candidate from a linked payout. See [later-credit results](RESULTS.md#later-usdc-credits).
+- Historical recipient-restricted control. Screen every standalone burn to the burning address through burn block + 7,200 or the last finalized block before the fixed historical cutoff. The short selected-window follow-up is explicitly right-censored. Retain all credits and distinguish the single amount-screen candidate from a linked payout. See [later-credit results](RESULTS.md#later-usdc-credits).
 - Retire the selected-receipt figure from the README and use the window comparison table. Keep the historical file for existing links. Use public evidence links in the revised drafts.
 - Return the same-transaction predicate from the classifier. Preserve the v2 logger wire format and verify the legacy replay byte for byte. Pin both windows’ public logs and receipts for offline replay, and fail if logs or providers disagree. Record publisher fingerprints and preserve the original round-one review files.
 
@@ -47,4 +47,18 @@ Rahil approved MIT for project code and confirmed that the parent thread install
 
 ## 2026-11-27 · Quality loop stop
 
-Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops when the overall score fails to rise. This decline triggers that plateau rule. Seven agent-owned gaps and one time-owned gap remain. The [round-two review](QUALITY.md) records their evidence and fixes. No third round or additional research repair was run.
+Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops when the overall score fails to rise. This decline triggers that plateau rule. Round two logged seven agent-owned gaps and one time-owned gap. The [round-two review](QUALITY.md) records the state at that stop. Rahil subsequently reopened the loop.
+
+
+## 2026-11-27 · Reopened repair
+
+- Preserve the earlier review records. Publish updated findings only after the new evidence reproduces. A new score requires a fresh independent assessment of the delivered head.
+- Derive the regular-route candidate universe from every canonical USDC transfer near each burn. Use recipients and senders only after the amount screen. Retain the same-wallet scan as a control and supersede the seven-hour candidate.
+- Extend the burn denominator to a shared USTB and OUSG interval of more than seven days. The comparative OUSG result is sparse. Preserve the original logger v2 classifications and add receipt-backed source and withdrawal labels in the research report.
+- Use primary registry and deployed-code evidence to identify the Midas vault and Frax coordinator. Distinguish the permissioned withdrawal from evidence of a fund-level cash leg. Follow the seven-day elapsed-time bound after finality.
+- Replace the selected-receipt figure with the observed lag distribution. Proofline 1.0.0, 20 words, a shared linear seconds axis, and distinct marks for the same-transaction reference and 15 inferred pairs. Dataviz text contrast checks passed at 13.20:1 on paper and 12.82:1 on the accent. The 1,200 × 490 export and its 342-pixel reduction were visually inspected. The PNG SHA-256 is `842b0bcd4673fc9b037181d76b416c31f16fabd9e655a018243c7a5254165196`. The figure brief passes. The chart title names the measure and its marks and labels carry the result. Readability was self-checked at feed width. Visual approval remains with Rahil.
+
+## 2026-11-27 · Public RPC sourcing correction
+
+- Restore the original brief’s explicit Tenderly prohibition. The first historical study build used Tenderly after the publication scrub omitted the restriction. Preserve the sourcing record, replace the operational reads, and use fresh permitted feeds to verify the affected evidence before publication.
+- Keep only projections needed for the findings in the new pins. Exclude unrelated router calldata and log payloads. Retain the log positions needed to check ordering, the two intermediary token legs and the full normalized scan digests used for live comparison.

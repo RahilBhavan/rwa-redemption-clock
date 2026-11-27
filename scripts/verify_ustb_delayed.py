@@ -1,4 +1,4 @@
-"""Screen later Ethereum USDC credits to the six standalone USTB burners."""
+"""Replay the historical same-wallet credit screen as a negative control."""
 
 import argparse
 from collections import defaultdict
@@ -36,38 +36,45 @@ def targets():
                 }
 
 
+def transfer_chunk(url, first, last, recipient=None):
+    topics = [TRANSFER] if recipient is None else [TRANSFER, None, indexed(recipient)]
+    chunk = rpc(url, "eth_getLogs", {
+        "address": USDC, "topics": topics, "fromBlock": hex(first), "toBlock": hex(last),
+    })
+    require(isinstance(chunk, list), "invalid USDC log response")
+    logs = {}
+    for raw in chunk:
+        block, index = int(raw["blockNumber"], 16), int(raw["logIndex"], 16)
+        tx_index = int(raw["transactionIndex"], 16)
+        require(first <= block <= last and index >= 0 and tx_index >= 0 and (block, index) not in logs
+                and raw["removed"] is False and raw["address"] == USDC and len(raw["topics"]) == 3
+                and raw["topics"][0] == TRANSFER, "USDC transfer outside filter or duplicated")
+        sender, payee = (address(checked_hex(topic, 32)[2:]) for topic in raw["topics"][1:])
+        require(recipient is None or payee == recipient, "USDC transfer outside recipient filter")
+        logs[block, index] = {
+            "block": block, "log_index": index, "tx_index": tx_index,
+            "block_hash": checked_hex(raw["blockHash"], 32),
+            "tx": checked_hex(raw["transactionHash"], 32), "sender": sender, "recipient": payee,
+            "usdc_raw": int(checked_hex(raw["data"], 32), 16),
+        }
+    return [logs[key] for key in sorted(logs)]
+
+
 def credits(url, burner, first, last):
     size = 100 if url == DRPC else 1000
 
     def query(start):
-        end = min(last, start + size - 1)
-        chunk = rpc(url, "eth_getLogs", {
-            "address": USDC, "topics": [TRANSFER, None, indexed(burner)],
-            "fromBlock": hex(start), "toBlock": hex(end),
-        })
-        require(isinstance(chunk, list), "invalid USDC log response")
-        logs = {}
-        for raw in chunk:
-            block, index = int(raw["blockNumber"], 16), int(raw["logIndex"], 16)
-            tx_index = int(raw["transactionIndex"], 16)
-            require(start <= block <= end and index >= 0 and tx_index >= 0 and (block, index) not in logs
-                    and raw["removed"] is False and raw["address"] == USDC and len(raw["topics"]) == 3
-                    and raw["topics"][0] == TRANSFER and raw["topics"][2] == indexed(burner),
-                    "USDC credit outside filter or duplicated")
-            sender = address(checked_hex(raw["topics"][1], 32)[2:])
-            logs[block, index] = {
-                "block": block, "log_index": index, "tx_index": tx_index,
-                "block_hash": checked_hex(raw["blockHash"], 32),
-                "tx": checked_hex(raw["transactionHash"], 32),
-                "sender": sender, "usdc_raw": int(words(checked_hex(raw["data"], 32)[2:], 1)[0], 16),
-            }
-        return logs
+        return transfer_chunk(url, start, min(last, start + size - 1), burner)
 
-    logs = {}
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for chunk in pool.map(query, range(first, last + 1, size)):
-            logs.update(chunk)
-    return [logs[key] for key in sorted(logs)]
+        return [{key: value for key, value in log.items() if key != "recipient"}
+                for chunk in pool.map(query, range(first, last + 1, size)) for log in chunk]
+
+
+def parse_nav(response, timestamp):
+    bad_data, updated, nav = (int(word, 16) for word in words(checked_hex(response, 96)[2:], 3))
+    require(bad_data == 0 and 0 < updated <= timestamp and nav > 0, "unusable NAV proxy")
+    return updated, nav
 
 
 def merged(spans):
@@ -109,15 +116,16 @@ def collect():
 
     rows = []
     scale = rpc(DRPC, "eth_call", {"to": REDEMPTION_IDLE, "data": "0x8e7dc4c0"}, hex(burns[0]["block"]))
-    require(int(scale, 16) == NAV_SCALE, "NAV precision differs from pin")
+    require(int(checked_hex(scale, 32), 16) == NAV_SCALE, "NAV precision differs from pin")
     for burn in burns:
         later = [log for log in credits_by_recipient[burn["burner"]]
-                 if (log["block"], log["tx_index"]) > (burn["block"], burn["tx_index"])
+                 if (log["block"] > burn["block"] or
+                     (log["block"] == burn["block"] and log["tx_index"] > burn["tx_index"]
+                      and log["log_index"] > burn["log_index"]))
                  and log["block"] <= burn["through_block"]]
         # Historical manager read. BlockPI did not serve historical execution for this call.
         response = rpc(DRPC, "eth_call", {"to": REDEMPTION_IDLE, "data": "0x3aeef3d3"}, hex(burn["block"]))
-        bad_data, updated, nav = (int(word, 16) for word in words(response[2:], 3))
-        require(bad_data == 0 and 0 < updated <= burn["timestamp"] and nav > 0, "unusable NAV proxy")
+        updated, nav = parse_nav(response, burn["timestamp"])
         rows.append({
             **burn, "last_header": block(burn["through_block"]),
             "nav_proxy_raw": nav, "nav_updated": updated, "credits": later,
@@ -138,6 +146,7 @@ def report(rows):
                 **credit, "seconds_after_burn": credit["timestamp"] - row["timestamp"],
                 "percent_difference_from_gross_proxy": str(round(diff, 6)),
                 "within_one_percent": abs(diff) <= 1,
+                "dust_below_one_usdc": credit["usdc_raw"] < NAV_SCALE,
                 "from_documented_instant_manager": credit["sender"] == REDEMPTION_IDLE,
             })
         yield {
@@ -150,7 +159,7 @@ def amount_candidates(results):
     for result in results:
         for group in result["credits_by_sender"].values():
             for credit in group:
-                if credit["within_one_percent"]:
+                if credit["within_one_percent"] and not credit["dust_below_one_usdc"]:
                     yield result, credit
 
 

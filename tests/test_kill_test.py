@@ -2,7 +2,6 @@ import copy
 from contextlib import redirect_stderr
 import io
 import json
-import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -26,8 +25,9 @@ class KillTest(unittest.TestCase):
 
     def test_live_failure_exits_with_diagnostic(self):
         for failure, message in (
-            ({"result": None}, "eth_chainId returned no result"),
-            (subprocess.CalledProcessError(22, ["curl"], stderr="HTTP 503"), "HTTP 503"),
+            ({"result": None}, "https://ethereum-rpc.publicnode.com eth_chainId: no RPC result"),
+            (ValueError("https://ethereum-rpc.publicnode.com eth_chainId: HTTP 503"),
+             "https://ethereum-rpc.publicnode.com eth_chainId: HTTP 503"),
         ):
             with self.subTest(message=message):
                 stderr = io.StringIO()

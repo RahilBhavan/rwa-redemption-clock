@@ -7,11 +7,10 @@ import json
 from pathlib import Path
 import re
 import sqlite3
-import subprocess
 
 from scripts.kill_test import (
     DRPC, OFFCHAIN_REDEEM, OUSG, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
-    project_receipt, require, rpc as ethereum_rpc, words,
+    project_receipt, require, rpc, words,
 )
 
 
@@ -23,15 +22,6 @@ FILTERS = {"mint": [TRANSFER, ZERO_TOPIC], "burn": [TRANSFER, None, ZERO_TOPIC]}
 SCHEMA_VERSION = 2
 ADMIN_BURN = "0xa0222c54f2ca627a77e5ce2b2b1346919bc0357e1501f9817c567e5151397c81"
 BRIDGE = "0xb636c803e5654f044e1b724dda035449558155d348b39be4ffb37988592461bf"
-
-
-def rpc(url, method, *params):
-    try:
-        return ethereum_rpc(url, method, *params)
-    except subprocess.CalledProcessError as error:
-        raise ValueError(f"{url} {method}: {error.stderr.strip()}") from error
-    except ValueError as error:
-        raise ValueError(f"{url} {method}: {error}") from error
 
 
 def checked_hex(value, size):
@@ -50,35 +40,35 @@ def header(url, tag):
     }
 
 
-def agreed_header(number):
-    left, right = (header(url, number) for url in PROVIDERS)
+def agreed_header(number, providers=PROVIDERS):
+    left, right = (header(url, number) for url in providers)
     require(left == right, f"providers disagree on header {number}")
     return left
 
 
-def finalized_header():
-    for url in PROVIDERS:
+def finalized_header(providers=PROVIDERS):
+    for url in providers:
         require(rpc(url, "eth_chainId") == "0x1", f"{url}: expected Ethereum mainnet")
-    tips = [header(url, "finalized") for url in PROVIDERS]
+    tips = [header(url, "finalized") for url in providers]
     common = min(tip["number"] for tip in tips)
-    block = agreed_header(common)
+    block = agreed_header(common, providers)
     require(all(tip["number"] != common or tip == block for tip in tips), "finalized header changed")
     return block
 
 
-def first_at_or_after(timestamp, low, high):
+def first_at_or_after(timestamp, low, high, providers=PROVIDERS):
     """Find the first block at a UTC boundary, with a finalized upper bracket."""
     while low < high:
         middle = (low + high) // 2
-        if header(PROVIDERS[0], middle)["timestamp"] < timestamp:
+        if header(providers[0], middle)["timestamp"] < timestamp:
             low = middle + 1
         else:
             high = middle
-    block = agreed_header(low)
+    block = agreed_header(low, providers)
     require(block["timestamp"] >= timestamp, "invalid date boundary")
     parent = None
     if low:
-        parent = agreed_header(low - 1)
+        parent = agreed_header(low - 1, providers)
         require(block["parent_hash"] == parent["hash"] and parent["timestamp"] < timestamp,
                 "invalid parent at date boundary")
     return {"header": block, "previous": parent}

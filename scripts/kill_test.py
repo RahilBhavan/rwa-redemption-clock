@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import urlsplit
 import re
 import subprocess
 
@@ -137,16 +138,64 @@ def classify(receipt):
     }
 
 
+def endpoint_label(url):
+    parsed = urlsplit(url)
+    # The study's own endpoints are public. For other URLs omit paths and credentials.
+    if url in (PUBLICNODE, DRPC) or re.fullmatch(re.escape(BLOCKSCOUT) + r"0x[0-9a-f]{40}", url):
+        return url
+    return f"{parsed.scheme}://{parsed.hostname}"
+
+
+class RetryableRead(ValueError):
+    """A public read timed out or was rate-limited."""
+
+
 def fetch_json(url, body=None):
-    cmd = ["curl", "-fsS", "--max-time", "20", url]
+    method = body["method"] if body is not None else "GET"
+    label = f"{endpoint_label(url)} {method}"
+    cmd = ["curl", "-q", "-sS", "--compressed", "--max-time", "20", "-w", "\n%{http_code}", url]
     if body is not None:
-        cmd += ["-H", "Content-Type: application/json", "-d", json.dumps(body, separators=(",", ":"))]
-    return json.loads(subprocess.run(cmd, check=True, capture_output=True, text=True).stdout)
+        cmd += ["-H", "Content-Type: application/json", "--data-binary", "@-"]
+    payload = None if body is None else json.dumps(body, separators=(",", ":"))
+    for attempt in range(2):
+        try:
+            response = subprocess.run(cmd, input=payload, capture_output=True, text=True)
+        except OSError:
+            raise ValueError(f"{label}: could not run curl") from None
+        if response.returncode == 28:
+            raise RetryableRead(f"{label}: curl exit 28")
+        if response.returncode:
+            raise ValueError(f"{label}: curl exit {response.returncode}")
+        content, _, status = response.stdout.rpartition("\n")
+        status = status if len(status) == 3 and status.isascii() and status.isdigit() else "unknown"
+        if status.startswith("5") and attempt == 0:
+            continue
+        if status in ("408", "429"):
+            raise RetryableRead(f"{label}: HTTP {status}")
+        require(status.startswith("2"), f"{label}: HTTP {status}")
+        try:
+            return json.loads(content)
+        except ValueError:
+            raise ValueError(f"{label}: invalid JSON") from None
+
+
+class LogRangeLimit(ValueError):
+    """The provider explicitly reports that a log query exceeded its result cap."""
 
 
 def rpc(url, method, *params):
     response = fetch_json(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-    require(response.get("result") is not None, f"{method} returned no result: {response}")
+    label = f"{endpoint_label(url)} {method}"
+    require(isinstance(response, dict), f"{label}: no RPC result")
+    error = response.get("error")
+    if method == "eth_getLogs" and isinstance(error, dict) and (
+        any(isinstance(error.get(field), str) and error[field].startswith("Query returned more than ")
+            for field in ("data", "message"))
+        or (url == DRPC and error.get("code") == -32602 and isinstance(error.get("message"), str)
+            and re.fullmatch(r"query exceeds max results \d+, retry with the range \d+-\d+", error["message"]))
+    ):
+        raise LogRangeLimit(f"{label}: log result cap exceeded")
+    require(response.get("result") is not None, f"{label}: no RPC result")
     return response["result"]
 
 
@@ -266,9 +315,8 @@ def main():
     names = [args.case] if args.case else cases
     try:
         funds = {verify_case(name, cases[name], args.live) for name in names} - {None}
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
-        detail = (error.stderr or "").strip() if isinstance(error, subprocess.CalledProcessError) else str(error)
-        parser.exit(1, f"Verification failed: {detail}\n")
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        parser.exit(1, f"Verification failed: {error}\n")
     if not args.case:
         require(funds == {"OUSG", "USTB"}, "distinct fund gate failed")
         print("Kill test passed: 2 distinct funds.")

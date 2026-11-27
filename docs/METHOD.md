@@ -12,7 +12,7 @@ Keep the named receipts, narrow discovery windows, two USTB burn windows, 400-bl
 
 ## Historical kill test
 
-The gate asks whether two distinct funds have an identifiable primary redemption where shares are burned and payment reaches an entitled onchain address. The direct examples on Ethereum mainnet establish the gate. Routed USTB extends manager-payout coverage.
+The gate asks whether two distinct funds have an identifiable primary redemption where shares are burned and payment reaches the contract-designated address. The direct examples on Ethereum mainnet establish the gate. Routed USTB extends manager-payout coverage.
 
 | Fund | Share token | Issuer-documented manager | Supported invocation |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ The gate asks whether two distinct funds have an identifiable primary redemption
 
 Ethereum USDC is `0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`. Historical reads verified 18 decimals for OUSG and 6 for USTB and USDC. See [issuer registries and contract sources](SOURCES.md#code-and-chain).
 
-### Receipt and entitlement rules
+### Receipt and payout rules
 
 1. Require a successful transaction, ordered unique log indices and a single redemption event from the documented manager. On direct calls, require exact supported calldata and check its share amount and the transaction sender against the event. On routed USTB calls, the manager’s `RedeemV2` identifies its redeemer and payee. Outer calldata and sender do not identify the manager’s counterparties.
 2. Require the share token’s exact `Transfer` from the event redeemer to the manager and exact `Transfer` from the manager to zero. Require a distinct USDC `Transfer` from the manager to its designated recipient for the exact net payout. Check uniqueness within the receipt.
@@ -63,6 +63,30 @@ The verifier bypasses the logger’s SQLite and collection code. The window labe
 
 The live verifier checks finality and verifies the USTB token and RedemptionIdle implementation slots and runtime hashes at the two endpoints of each interval. Endpoint spot checks can miss transient changes. It reads the USTB zero-recipient Transfer filter in 100-block slices from dRPC and BlockPI, requires both log sets to agree, and compares each receipt’s complete burn set with PublicNode transaction, receipt and block data. A zero-to-zero Transfer is tracked separately from burns. Offline mode reclassifies the pinned log and receipt inputs, verifies the exact burn rows and returns count and exact raw-share totals by bucket. Each USTB share has 10^6 raw units. Count measures burn logs. Share percentages divide shares with the stated classification by all burned shares in that window. Two providers can share an omission. No receipt-trie proof is performed.
 
+### Shared burn census and cross-wallet search
+
+```bash
+set -e
+mkdir -p "$HOME/scratch/rwa-redemption-clock"
+proof=$(mktemp -d "$HOME/scratch/rwa-redemption-clock/verify.XXXXXXXX")
+python3 -m scripts.verify_redemption_study > "$proof/offline.json"
+for mode in burns credits contracts vault; do
+  python3 -m scripts.verify_redemption_study --live "$mode" > "$proof/$mode.json"
+  cmp "$proof/offline.json" "$proof/$mode.json"
+done
+sha256sum "$proof/"*.json
+```
+
+Each live mode compares the named evidence layer with the local pin and emits the same report. Bare `--live` runs all four. The live vault search is the largest download. Run each live command through your local workload controls. The commands use curl and require no endpoint keys or external Python packages.
+
+1. **Denominator.** Enumerate every zero-recipient Transfer at the Ethereum USTB and OUSG token addresses over blocks 26,450,000–26,503,983 inclusive. Compare dRPC and BlockPI logs and check agreement on the interval headers. Verify the logs against the full PublicNode receipts and reapply the logger's burn classifier. The reviewer and selected windows are subsets. Keep the ERC-20 burn sender, ingress share source and immediate manager payee as separate fields.
+2. **Target selection.** Take every standalone USTB `offchainRedeem` in 26,478,000–26,503,983. Require a successful top-level call to USTB from the burning address, matching calldata amount and adjacent token marker. This independently selects the 15-burn cohort without specifying a sender or destination for the USDC leg. The nine earlier standalone burns in the shared census are outside the credit-search cohort.
+3. **Oracle and candidate search.** Compute gross micro-USDC as raw USTB shares × RedemptionIdle `getChainlinkPrice()` ÷ `CHAINLINK_FEED_PRECISION()`. dRPC and Nodies independently read both calls at the end of each burn block. dRPC and BlockPI agree on the burn and candidate headers. Both archive endpoints must agree on the historical burn block hash. Search every canonical Ethereum USDC Transfer in the following 50 blocks, using an inclusive ±0.02 USDC band at full precision. Query adjacent blocks together in at most 25-block slices and bisect a request on an explicit result-cap error. The slice fingerprint still covers the original bounds. Retry timeouts and HTTP 429 with bounded backoff and fail the comparison if reads still fail. Search starting 50 blocks before each burn through the burn block as an ordering control. Merge overlapping spans and retain all in-band transfers, including any competing sender, destination or amount collision.
+4. **Pairing and follow-up.** An amount-only pair requires a unique later in-band transfer between distinct addresses, excluding mints, zero destinations, and the burner as payee. Check that the same transfer cannot serve two burns. Infer the route from the eligible sender/payee tuple that recurs across the most target burns, requiring at least two burns and a unique leader. Report every competing transfer. A burn gets a pattern match only when there is exactly one later eligible credit on the inferred route. This rule permits a match with competing amounts at other addresses and leaves tied routes unresolved. Validate candidate logs with PublicNode receipts. Independently read the recurring sender’s historical USDC `isMinter(address)` state at the observed credit blocks. That getter establishes a contract permission. Audit all canonical USDC credits to the discovered payee and the Midas vault over the fixed cohort interval with both log providers. dRPC uses requests of at most 100 blocks for the destination audit. Report other credits above 1,000 USDC to the discovered payee. The amount band and timestamp test identify a ledger pattern. The regular-route NAV accepted by the transfer agent, fees, payout instructions, wallet owners, entitlement and legal settlement remain unknown.
+5. **Vault and intermediaries.** Decode the Midas withdrawals from calldata and `WithdrawToken` events. Read historical EIP-1967 slots and runtime from dRPC at each observed block involving the two intermediaries. Match the block hashes to the receipt pins and the runtime to Blockscout, which also supplies the verified source fingerprints. Search the same recipient-agnostic USDC amount band after the largest vault withdrawal through block 26,503,983. Verify each later amount match against agreed headers and a PublicNode receipt. Audit all credits to each discovered destination over the same bounds. The proxy is a gross estimate, and the scan covers a single transfer in canonical Ethereum USDC. Follow-up can miss USD, other tokens or chains, split or netted transfers, different amounts or later payment. The seven-day endpoint becomes observable after **2026-12-02 10:51:47 UTC** finalizes. For that follow-up, run `python3 -m scripts.verify_redemption_study --seven-day-vault` under local workload controls. It derives the exclusive UTC boundary from finalized headers.
+
+The compressed burn pin keeps all zero-recipient filter results and the receipt identity, status and block fields used to verify them. It retains USTB, OUSG, manager and USDC logs for the classifier, Midas withdrawal events, mTBILL and frxUSD transfers for the intermediary examples, and calldata for direct calls to the decoded contracts. The shorter credit and deployment pin keeps the oracle responses, historical minter status, headers, in-band hits and receipt USDC transfers, direct USDC transfer calldata, destination audits, and the ordered per-slice counts and SHA-256 of all normalized USDC transfers. The offline verifier checks slice coverage and reproduces classification, matching and arithmetic from those inputs. Recreating the complete USDC log census and validating bounded nulls requires the live run. Different public endpoints can share an upstream or an omission. The checks use provider agreement without receipt-trie proofs.
+
 ### Search for later USTB credits
 
 ```sh
@@ -70,11 +94,7 @@ python -m scripts.verify_ustb_delayed
 python -m scripts.verify_ustb_delayed --live
 ```
 
-The search starts from every `standalone_offchain_redeem` in the two pinned USTB windows. Larger ambiguous and bookkeeping burns are outside this screen because the token evidence alone leaves their purpose unresolved. At the burn block, only transactions later than the burn transaction count. The inclusive end is the earlier of burn block + 7,200 (roughly one day) or the last block before **2026-11-27 03:30 UTC**. The live search establishes that absolute boundary from agreed finalized headers. The pin records each exact end and its timestamp. Overlaps are queried once per destination and reported per burn. Several burns can share the same candidate transfer.
-
-dRPC and BlockPI enumerate USDC `Transfer` to the burning wallet, irrespective of sender, in at most 100- and 1,000-block slices respectively. They must agree, with the candidate blocks cross-checked against both providers' headers. The report groups credits by sender and reports the timestamp difference from the burn, in seconds. A later transaction in the same block has the same timestamp. The timing describes credit observations only. The net credit screen uses a symmetric 1% tolerance around estimated gross USDC. The gross estimate multiplies burned shares by the redemption manager’s historical oracle price at the end of the burn block. That is a plausibility check, with the regular-route accepted NAV, fees and payout instructions unknown. The oracle read uses dRPC archive state. BlockPI did not serve historical execution for the trial call. The [manager implementation](SOURCES.md#code-and-chain) documents the price function and its scaling.
-
-Attribution requires evidence linking this burn or an investor redemption ID to the specific amount, currency, payer, destination and payment transaction. A documented issuer-controlled sender strengthens the trail. The instant manager can also pay for other burns, withdraw treasury funds or fund an intermediary. An otherwise similar credit could be a purchase, another redemption, a loan, a self-transfer or a funding hop. The screen misses credits outside the horizon, other wallets, networks and assets, bank payments and possible split or netted payouts. See the [bounded results](RESULTS.md#later-usdc-credits).
+This historical screen is a control for the recipient assumption. dRPC and BlockPI enumerate only transfers to the burning wallet for six burns in the two original pinned windows. Search later transactions in the burn block and subsequent blocks up to burn + 7,200, stopping strictly before **2026-11-27 03:30 UTC**. Test the 1% gross-value band using dRPC archive NAV, and check any substantive amount candidate against its complete receipt. The output flags credits below one USDC separately. This screen's amount band and recipient filter can select unrelated credits and miss a payment to the portal-selected destination. See the [alternate credit and dust results](RESULTS.md#the-amount-screen-candidate).
 
 ## Manual finalized logger
 

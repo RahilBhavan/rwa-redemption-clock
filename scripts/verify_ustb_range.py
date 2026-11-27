@@ -2,10 +2,10 @@
 
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
-import subprocess
 
 from scripts.kill_test import EVIDENCE, PUBLICNODE, TRANSFER, USTB, ZERO, indexed, project_receipt, require, verify_runtime
 from scripts.redemption_logger import PROVIDERS, agreed_header, finalized_header, rpc, classify_burns, supply_event
@@ -24,40 +24,51 @@ def inputs(window):
     return json.loads(EVIDENCE.with_name(f"ustb-{window}-inputs.json").read_text())
 
 
-def burn_logs(url, first, last):
+def burn_logs(url, first, last, tokens=(USTB,), size=100):
     require(rpc(url, "eth_chainId") == "0x1", f"{url}: expected Ethereum mainnet")
-    logs = []
-    for start in range(first, last + 1, 100):
+    size = min(size, 100) if url == PROVIDERS[0] else size
+
+    def query(start):
+        stop = min(last, start + size - 1)
         chunk = rpc(url, "eth_getLogs", {
-            "address": USTB, "topics": [TRANSFER, None, indexed(ZERO)],
-            "fromBlock": hex(start), "toBlock": hex(min(last, start + 99)),
+            "address": tokens[0] if len(tokens) == 1 else list(tokens),
+            "topics": [TRANSFER, None, indexed(ZERO)],
+            "fromBlock": hex(start), "toBlock": hex(stop),
         })
         require(isinstance(chunk, list), "invalid eth_getLogs response")
-        logs.extend({field: raw[field] for field in LOG_FIELDS} for raw in chunk)
+        require(all(start <= int(raw["blockNumber"], 16) <= stop and raw["address"] in tokens
+                    and raw["topics"][:1] == [TRANSFER] and raw["topics"][2:] == [indexed(ZERO)]
+                    for raw in chunk), "burn log outside query filter")
+        return [{field: raw[field] for field in LOG_FIELDS} for raw in chunk]
+
+    with ThreadPoolExecutor(max_workers=1 if url == PROVIDERS[0] else 3) as pool:
+        logs = [log for chunk in pool.map(query, range(first, last + 1, size)) for log in chunk]
     return sorted(logs, key=lambda log: (int(log["blockNumber"], 16), int(log["logIndex"], 16)))
 
 
-def agreed_burn_logs(first, last):
-    left, right = (burn_logs(url, first, last) for url in PROVIDERS)
+def agreed_burn_logs(first, last, tokens=(USTB,), size=100, providers=PROVIDERS):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        left, right = pool.map(lambda url: burn_logs(url, first, last, tokens, size), providers)
     require(left == right, "USTB range log providers disagree")
     return left
 
 
 def read_receipts(logs):
     require(rpc(PUBLICNODE, "eth_chainId") == "0x1", "expected Ethereum mainnet")
-    receipts = {}
-    for log in logs:
-        txid = log["transactionHash"]
-        if txid not in receipts:
-            receipts[txid] = project_receipt(
-                rpc(PUBLICNODE, "eth_getTransactionReceipt", txid),
-                rpc(PUBLICNODE, "eth_getTransactionByHash", txid),
-                rpc(PUBLICNODE, "eth_getBlockByNumber", log["blockNumber"], False),
-            )
-    return receipts
+    blocks = {log["transactionHash"]: log["blockNumber"] for log in logs}
+
+    def read(txid):
+        return txid, project_receipt(
+            rpc(PUBLICNODE, "eth_getTransactionReceipt", txid),
+            rpc(PUBLICNODE, "eth_getTransactionByHash", txid),
+            rpc(PUBLICNODE, "eth_getBlockByNumber", blocks[txid], False),
+        )
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(read, blocks))
 
 
-def summarize(logs, receipts, first, last):
+def summarize(logs, receipts, first, last, token=USTB):
     indexed_burns = {}
     positions = set()
     for raw in logs:
@@ -76,9 +87,10 @@ def summarize(logs, receipts, first, last):
     rows = []
     zero_to_zero = 0
     for txid, receipt in receipts.items():
+        require(receipt["hash"] == txid, "receipt key and hash differ")
         events = []
         for log in receipt["logs"]:
-            if log["address"] == USTB and log["topics"][:1] == [TRANSFER] and log["topics"][2:] == [indexed(ZERO)]:
+            if log["address"] == token and log["topics"][:1] == [TRANSFER] and log["topics"][2:] == [indexed(ZERO)]:
                 raw = indexed_burns.pop((txid, log["index"]), None)
                 require(raw == {field: log[field] for field in ("address", "topics", "data")},
                         "receipt and range burn logs differ")
@@ -153,7 +165,7 @@ def main():
     try:
         windows = WINDOWS if args.window == "all" else (args.window,)
         results = [verify(window, args.offline) for window in windows]
-    except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as error:
+    except (KeyError, TypeError, ValueError, OSError) as error:
         parser.exit(1, f"Verification failed: {error}\n")
     print(json.dumps(results if args.window == "all" else results[0], indent=2))
 

@@ -10,6 +10,7 @@ Purpose: document a reproducible finding about how tokenized Treasury funds rede
 
 Authority:
 - Allowed: local code and Git commits, keyless public RPC reads, public web pages and public filings.
+- Tenderly is prohibited, including public and keyless endpoints. Use other permitted public feeds for chain reads.
 - Rahil authorized public GitHub publication to `RahilBhavan/rwa-redemption-clock`. Astra alone handles repository creation and all pushes.
 - Separate owner approval is required for posting or scheduling on X, contacting any protocol, issuer or person, onchain transactions (including testnet with real keys), paid APIs or keys, and recurring timers or scheduled tasks. A passive logger may run manually in bounded sessions.
 - Any separately authorized local reference data is read-only. Work from copies in ignored `data/`. Existing data-provider restrictions apply.

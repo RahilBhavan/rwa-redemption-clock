@@ -1,29 +1,27 @@
-# Redemption clock · X drafts
+# Draft X posts
 
-**Editorial hold.** The same-transaction counts reproduce. A later review found recurring exact-value credits to a different wallet. The same-wallet search missed these and its seven-hour candidate is superseded. Wallet ownership and legal settlement remain unverified. Hold the drafts pending correction. [Round-two evidence](../docs/QUALITY.md)
+Text drafts for Rahil’s editorial review. The links identify the exact public evidence section for each claim.
 
-Text-only drafts. The evidence links point to the public repository and can go in the corresponding replies after the repair is published.
+## The regular-route clock
 
-## What a burn reveals
+In one USTB wallet's regular-route sample, all 15 burns were followed by an amount-matched USDC credit to a different wallet. The median lag from burn to credit was 3.6 minutes. The link is inferred from amount and timing.
 
-Across roughly a day on Ethereum in November 2026, 5.3% of burned USTB shares could be linked to a USDC payout in the same transaction. Burn records alone leave the rest unresolved.
+[Pairing, denominators and timestamps](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#later-usdc-credits)
 
-[Exact window, share denominator and reproduction](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#reviewer-window-payout-share)
+## The largest burn
 
-## A burn can be bookkeeping
+One Midas mTBILL vault withdrawal accounted for 79.6% of USTB shares burned in a roughly one-day Ethereum window on Nov. 24–25, 2026. The vault admin sent the shares to the USTB token contract.
 
-One burn accounted for 79.6% of the USTB shares burned in the November 24–25 window. Its receipt leaves open whether it began a redemption or moved shares to book entry.
+[Calldata, log indices and denominator](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-largest-midas-withdrawal)
 
-[The unresolved burn, receipt and command](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-largest-unresolved-burn)
+## Dust in the wallet history
 
-## A credit needs a link
+A USDC search for credits to a USTB burning wallet found 12 distinct credits. Eight were dust of 0.001 USDC or less. The transfer list needs more context before a credit can be linked to a redemption.
 
-After a standalone USTB burn, USDC reached the same wallet about seven hours later. The transfer has no public link to that redemption. Timing alone can overstate what the chain proves.
-
-[Candidate credit, timestamp calculation and raw receipt](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-amount-screen-candidate)
+[Dust threshold and alternate candidate](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-amount-screen-candidate)
 
 ## BUIDL’s wire cutoff
 
-In March 2025, Securitize stated a 3 p.m. New York cutoff for same-day USD wire processing on BUIDL. It was a processing clock. When the bank credited the investor is a separate question.
+In March 2025, Securitize stated a 3 p.m. New York cutoff for same-day USD wire processing on BUIDL. The time the bank credited the investor is a separate clock.
 
 [Distributor wording and command](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#buidl-wire-cutoff)

@@ -29,3 +29,57 @@ class UstbDelayedTest(unittest.TestCase):
         delayed.validate_candidate(burn, credit, receipt)
         with self.assertRaisesRegex(ValueError, "candidate transfer missing"):
             delayed.validate_candidate(burn, credit, {**receipt, "logs": []})
+
+    def test_band_edges_use_unrounded_comparison(self):
+        row = {"shares_raw": 100_000_000, "nav_proxy_raw": 1_000_000, "timestamp": 1,
+               "credits": [{"usdc_raw": amount, "sender": "test", "timestamp": 2}
+                           for amount in (98_999_999, 99_000_000, 101_000_000, 101_000_001)]}
+        (result,) = delayed.report([row])
+        self.assertEqual([c["within_one_percent"] for c in result["credits_by_sender"]["test"]],
+                         [False, True, True, False])
+
+    def collect_with(self, sides, headers, nav=None):
+        from unittest.mock import patch
+
+        target = next(delayed.targets())
+        cutoff = {"previous": {"number": target["block"] + 2}}
+        payload = "0x" + "".join(f"{word:064x}" for word in (0, target["timestamp"], 11_000_000))
+        with patch.multiple(
+            delayed,
+            finalized_header=lambda: {"timestamp": delayed.CUTOFF, "number": target["block"] + 3},
+            targets=lambda: iter([target]),
+            first_at_or_after=lambda *_: cutoff,
+            agreed_header=lambda n: headers.get(n, {"number": n}),
+            candidate_receipts=lambda _: {},
+        ), patch.object(delayed, "credits", side_effect=sides), patch.object(
+            delayed, "rpc", side_effect=[f"0x{delayed.NAV_SCALE:064x}", nav or payload]
+        ):
+            return delayed.collect()
+
+    def test_collect_rejects_credit_provider_disagreement(self):
+        with self.assertRaisesRegex(ValueError, "providers disagree"):
+            self.collect_with([[], [{"block": 1}]], {})
+
+    def test_collect_rejects_unusable_historical_price(self):
+        timestamp = next(delayed.targets())["timestamp"]
+        for values in ((1, timestamp, 11_000_000), (0, 0, 11_000_000),
+                       (0, timestamp + 1, 11_000_000), (0, timestamp, 0)):
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, "unusable NAV"):
+                self.collect_with([[], []], {}, nav="0x" + "".join(f"{word:064x}" for word in values))
+
+    def test_collect_rejects_credit_at_or_after_cutoff(self):
+        block = next(delayed.targets())["block"] + 1
+        log = {"block": block, "block_hash": "pinned"}
+        for timestamp in (delayed.CUTOFF, delayed.CUTOFF + 1):
+            with self.subTest(timestamp=timestamp), self.assertRaisesRegex(ValueError, "time bounds"):
+                self.collect_with([[log], [log]], {block: {"timestamp": timestamp, "hash": "pinned"}})
+
+    def test_collect_excludes_same_block_credit_before_burn_index(self):
+        burn = next(delayed.targets())
+        block = burn["block"]
+        early = {"block": block, "block_hash": "pinned",
+                 "tx_index": burn["tx_index"] + 1, "log_index": burn["log_index"] - 1}
+        later = {**early, "log_index": burn["log_index"] + 1}
+        result = self.collect_with([[early, later], [early, later]],
+                                   {block: {"timestamp": burn["timestamp"], "hash": "pinned"}})
+        self.assertEqual(result["burns"][0]["credits"], [{**later, "timestamp": burn["timestamp"]}])
