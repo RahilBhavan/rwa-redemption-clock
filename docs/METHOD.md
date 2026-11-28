@@ -39,10 +39,12 @@ PublicNode supplied transaction, block and receipt reads. PublicNode returned HT
 
 ## Reproduce
 
-From the repository root, use Python 3.10 or later and curl. Use your local resource controls for long pulls.
+From the repository root, use curl and Python 3.10 or later for the verifiers and the offline tests (run on 3.10, 3.12 and 3.14). The card needs Python 3.11 or later (run on 3.12 and 3.14). Use your local resource controls for long pulls.
 
 ```sh
 python -m unittest discover -s tests -v
+python -m scripts.amount_collisions   # placebo rate, unrelated in-band transfers, forwarding address
+python scripts/mutation_probe.py      # 27 one-line mutants; exits 1 if any survives (card tests need the card environment)
 python -m scripts.kill_test
 python -m scripts.kill_test --live
 python -m scripts.kill_test --live --case ustb-routed
@@ -90,7 +92,7 @@ The compressed burn pin keeps all zero-recipient filter results and the receipt 
 ### Rebuild and check the card
 
 ```sh
-python3 -m venv .venv && .venv/bin/python -m pip install --only-binary=:all: -r requirements-figure.txt
+python3 -m venv .venv && .venv/bin/python -m pip install --only-binary=:all: -r requirements-figure.txt   # Python 3.11 or later; numpy 2.3.5 has 3.14 wheels
 .venv/bin/python -m scripts.figure --check
 ```
 

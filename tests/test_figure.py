@@ -4,6 +4,7 @@ import struct
 import tempfile
 from pathlib import Path
 import unittest
+import unittest.mock
 
 if find_spec("matplotlib") is None or find_spec("fontTools") is None:
     raise unittest.SkipTest("matplotlib and fonttools are not installed")
@@ -65,6 +66,48 @@ class CardTest(unittest.TestCase):
         fig, parts = self.render(wide)
         with self.assertRaisesRegex(ValueError, "outside the axis"):
             figure.check(fig, parts, wide, self.standalone)
+
+    def test_word_limit_allows_the_limit_and_rejects_one_more(self):
+        fig, parts = self.render()
+        count = sum(len(figure.re.findall(r"\b[\w.’]+(?:[–-][\w.]+)*", text)) for text in parts["words"].values())
+        self.assertLessEqual(count, figure.WORD_LIMIT)
+        for extra, accepted in ((figure.WORD_LIMIT - count, True), (figure.WORD_LIMIT - count + 1, False)):
+            with self.subTest(extra=extra):
+                fig, parts = self.render()
+                parts["words"]["axis"] += " word" * extra
+                if accepted:
+                    # Only the word count is under test, so ignore the later layout checks.
+                    try:
+                        figure.check(fig, parts, self.minutes, self.standalone)
+                    except ValueError as error:
+                        self.assertNotIn("words", str(error))
+                else:
+                    with self.assertRaisesRegex(ValueError, "Card uses 21 words"):
+                        figure.check(fig, parts, self.minutes, self.standalone)
+
+    def test_low_contrast_text_is_rejected(self):
+        fig, parts = self.render()
+        with unittest.mock.patch.object(figure, "INK", "#808080"):
+            self.assertLess(figure.contrast(figure.PAPER, "#808080"), 4.5)
+            with self.assertRaisesRegex(ValueError, "Insufficient contrast"):
+                figure.check(fig, parts, self.minutes, self.standalone)
+        self.assertGreater(figure.contrast(figure.PAPER, figure.INK), 4.5)
+
+    def test_dots_closer_than_two_radii_are_rejected(self):
+        fig, parts = self.render()
+        marks = parts["axes"].transData.transform(
+            figure.np.column_stack([parts["dots"].get_offsets()[:, 0], parts["ys"]]))
+        radius = (figure.DOT_AREA ** 0.5) * figure.DPI / 72 / 2
+        distances = [float(figure.np.hypot(*(marks[0] - m))) for m in marks[1:]]
+        self.assertGreaterEqual(min(distances), 2 * radius)
+        # Move dot 1 down to 1.5 radii from dot 0 in screen space, keeping it off the text.
+        target = marks[0] + [0, -1.5 * radius]
+        inverse = parts["axes"].transData.inverted().transform(target)
+        ys = list(parts["ys"])
+        ys[1] = inverse[1]
+        fig_parts = {**parts, "ys": ys}
+        with self.assertRaisesRegex(ValueError, "Dots overlap"):
+            figure.check(fig, fig_parts, self.minutes, self.standalone)
 
     def test_swarm_stacks_only_dots_that_would_touch(self):
         self.assertEqual(figure.swarm([3.0, 3.0, 3.0], 1000, 20), [0, 1, 2])

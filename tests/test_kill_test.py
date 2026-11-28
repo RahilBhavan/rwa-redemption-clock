@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from scripts.kill_test import EVIDENCE, classify, indexed, main
+from scripts.kill_test import EVIDENCE, classify, indexed, main, project_receipt
 
 
 CASES = json.loads(EVIDENCE.read_text())
@@ -98,6 +98,51 @@ class KillTest(unittest.TestCase):
         receipt["logs"].insert(-1, duplicate)
         with self.assertRaisesRegex(ValueError, "got 2"):
             classify(receipt)
+
+    def test_payout_below_the_calldata_minimum_is_refused_and_equal_is_accepted(self):
+        receipt = copy.deepcopy(CASES["ousg"]["receipt"])
+        minimum_start = 10 + 2 * 64
+        event = receipt["logs"][-1]
+        payout = int(event["data"][2 + 64 * 2: 2 + 64 * 3], 16)
+        for minimum, accepted in ((payout, True), (payout + 1, False)):
+            with self.subTest(minimum=minimum):
+                candidate = copy.deepcopy(receipt)
+                candidate["input"] = candidate["input"][:minimum_start] + f"{minimum:064x}" + candidate["input"][minimum_start + 64:]
+                if accepted:
+                    classify(candidate)
+                else:
+                    with self.assertRaisesRegex(ValueError, "payout below calldata minimum"):
+                        classify(candidate)
+
+    def test_manager_leg_after_the_redemption_event_is_refused(self):
+        for name in ("ousg", "ustb"):
+            with self.subTest(name=name):
+                receipt = copy.deepcopy(CASES[name]["receipt"])
+                payment = next(log for log in receipt["logs"] if log["index"] == (477 if name == "ustb" else 364))
+                event = receipt["logs"][-1]
+                self.assertLess(payment["index"], event["index"])
+                payment["index"], event["index"] = event["index"], payment["index"]
+                receipt["logs"][receipt["logs"].index(payment)], receipt["logs"][-1] = event, payment
+                with self.assertRaisesRegex(ValueError, "route log sequence mismatch"):
+                    classify(receipt)
+
+    def test_zero_payout_is_refused_even_when_every_leg_agrees(self):
+        receipt = copy.deepcopy(CASES["ustb"]["receipt"])
+        payment = next(log for log in receipt["logs"] if log["index"] == 477)
+        payment["data"] = "0x" + "0" * 64
+        event = receipt["logs"][-1]
+        event["data"] = "0x" + event["data"][2:66] + "0" * 64 + event["data"][130:]
+        with self.assertRaisesRegex(ValueError, "invalid payout"):
+            classify(receipt)
+
+    def test_receipt_projection_requires_matching_transaction_index(self):
+        base = {"hash": "0x" + "1" * 64, "blockHash": "0x" + "2" * 64, "blockNumber": "0x5",
+                "from": OTHER, "to": OTHER, "transactionIndex": "0x3"}
+        block = {"hash": base["blockHash"], "number": "0x5", "timestamp": "0x10"}
+        receipt = {**base, "transactionHash": base["hash"], "status": "0x1", "logs": []}
+        project_receipt(receipt, {**base, "input": "0x"}, block)
+        with self.assertRaisesRegex(ValueError, "transaction index mismatch"):
+            project_receipt({**receipt, "transactionIndex": "0x4"}, {**base, "input": "0x"}, block)
 
     def test_failed_transaction_is_excluded(self):
         receipt = {**CASES["ousg"]["receipt"], "status": 0}

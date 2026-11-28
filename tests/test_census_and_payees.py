@@ -98,6 +98,20 @@ class PairingRules(unittest.TestCase):
         self.assertEqual(study.regular_spans(burns[:1], 0, 60), [(1000, 1024), (1025, 1049), (1050, 1060)])
 
 
+    def test_a_credit_whose_header_is_not_after_the_burn_is_refused(self):
+        burn = self.burns[0]
+        hits = [credit(burn, 5, SENDER_A, PAYEE), credit(self.burns[1], 5, SENDER_A, PAYEE)]
+        nav = synthetic_nav(self.burns[:2])
+        for delta in (0, -1):
+            headers = headers_for(hits)
+            headers[str(hits[0]["block"])]["timestamp"] = nav[str(burn["block"])]["header"]["timestamp"] + delta
+            with self.assertRaisesRegex(ValueError, "nonpositive credit lag"):
+                study.pair_rows(self.burns[:2], nav, hits, headers)
+        headers = headers_for(hits)
+        headers[str(hits[0]["block"])]["timestamp"] = nav[str(burn["block"])]["header"]["timestamp"] + 1
+        self.assertEqual(study.pair_rows(self.burns[:2], nav, hits, headers)[0]["seconds"], 1)
+
+
 def replace_burn(hit, burn):
     return {**hit, "block": burn["block"] + 4, "block_hash": f"0x{burn['block'] + 4:064x}", "tx": f"0x{burn['block']:064x}"}
 
@@ -171,6 +185,23 @@ class CohortReplay(unittest.TestCase):
         self.assertEqual((chance["placebo_windows"], chance["placebo_hits"], chance["mean_hits_per_window"]),
                          (96, 4, "0.041667"))
 
+    def test_vault_candidate_must_arrive_after_the_withdrawal(self):
+        nav_time = self.bundle["search"]["nav"][str(study.MIDAS_BLOCK)]["header"]["timestamp"]
+        for delta, accepted in ((0, False), (1, True)):
+            with self.subTest(delta=delta):
+                bundle = copy.deepcopy(self.bundle)
+                for block, header in bundle["vault"]["headers"].items():
+                    header["timestamp"] = nav_time + delta
+                    for receipt in bundle["vault"]["receipts"].values():
+                        if receipt["block"] == int(block):
+                            receipt["timestamp"] = nav_time + delta
+                if accepted:
+                    with redirect_stdout(io.StringIO()):
+                        study.report(bundle)
+                else:
+                    with self.assertRaisesRegex(ValueError, "nonpositive vault candidate lag"):
+                        study.report(bundle)
+
     def test_census_must_match_the_payee_audit(self):
         bundle = copy.deepcopy(self.bundle)
         (row,) = bundle["search"]["sender_census"].values()
@@ -197,6 +228,10 @@ class DecoyCounts(unittest.TestCase):
         self.assertEqual(study.decoy_count(logs, windows, 0), 1)
         self.assertEqual(study.decoy_count(logs, windows, -5), 0)
         self.assertEqual(study.decoy_count(logs, windows * 2, 5), 2)
+
+    def test_placebo_window_includes_both_end_blocks_and_excludes_the_next(self):
+        logs = [{"block": block, "usdc_raw": 100_000_000} for block in (4, 5, 15, 16)]
+        self.assertEqual(study.decoy_count(logs, [(5, 15, 100_000_000 * SCALE)], 0), 2)
 
 
 class ProviderFallbacks(unittest.TestCase):

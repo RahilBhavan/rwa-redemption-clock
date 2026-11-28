@@ -24,6 +24,7 @@ class Chain:
         self.fail_range = None
         self.omit = {}
         self.header_override = {}
+        self.timestamps = {}
         for height, name in [(2, "ousg"), (3, "ousg-subscribe"), (6, "ustb-offchain")]:
             receipt = copy.deepcopy(CASES[name]["receipt"])
             receipt.update(block=height, block_hash=hash_for(height))
@@ -48,7 +49,7 @@ class Chain:
             height = self.finalized[provider] if args[0] == "finalized" else int(args[0], 16)
             return {
                 "number": hex(height), "hash": self.header_override.get((provider, height), hash_for(height)),
-                "timestamp": hex(100 + 12 * height), "parentHash": hash_for(max(0, height - 1)),
+                "timestamp": hex(self.timestamps.get(height, 100 + 12 * height)), "parentHash": hash_for(max(0, height - 1)),
             }
         if method == "eth_getLogs":
             query = args[0]
@@ -143,6 +144,33 @@ class LoggerTest(unittest.TestCase):
         chunk, = logger.report(self.db)["chunks"]
         self.assertEqual((chunk["first"]["number"], chunk["last"]["number"]), (2, 5))
         self.assertEqual(logger.report(self.db)["funds"]["USTB"]["burns"], 0)
+
+    def test_first_block_at_or_after_a_timestamp_requires_the_boundary_to_be_reached(self):
+        # Block n has timestamp 100 + 12n in the fixture.
+        exact = logger.first_at_or_after(124, 1, 7)
+        self.assertEqual((exact["header"]["number"], exact["previous"]["number"]), (2, 1))
+        later = logger.first_at_or_after(125, 1, 7)
+        self.assertEqual(later["header"]["number"], 3)
+        with self.assertRaisesRegex(ValueError, "invalid date boundary"):
+            logger.first_at_or_after(100 + 12 * 7 + 1, 1, 7)
+        self.chain.header_override[(0, 2)] = hash_for(99)
+        with self.assertRaises(ValueError):
+            logger.first_at_or_after(124, 1, 7)
+
+    def test_the_block_before_a_date_boundary_must_be_strictly_earlier(self):
+        self.assertEqual(logger.first_at_or_after(124, 2, 7)["previous"]["number"], 1)
+        self.chain.timestamps[1] = 124
+        with self.assertRaisesRegex(ValueError, "invalid parent at date boundary"):
+            logger.first_at_or_after(124, 2, 7)
+
+    def test_stored_date_stop_must_match_a_later_record(self):
+        logger.bind_window(self.db, DATES)
+        stop = {"header": {"number": 7}, "previous": {"number": 6}}
+        logger.record_date_stop(self.db, stop)
+        logger.record_date_stop(self.db, stop)
+        self.assertEqual(logger.read_date_stop(self.db), stop)
+        with self.assertRaisesRegex(ValueError, "stored exclusive date boundary differs"):
+            logger.record_date_stop(self.db, {"header": {"number": 8}, "previous": {"number": 7}})
 
     def test_provider_disagreement_does_not_commit_empty_coverage(self):
         logger.bind_window(self.db, BLOCKS)

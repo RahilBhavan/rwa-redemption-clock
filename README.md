@@ -4,7 +4,7 @@
 
 ![One redeemer's USDC arrived 3–43 min after the burn. Dot plot on a log scale of 24 inferred burn-to-credit lags, with a median of 3.6 minutes. 24 of 24 burns paired.](evidence/burn-to-usdc.png)
 
-**Answer.** Instant USTB redemptions paid USDC inside the burn transaction (166 of 210 burns across 53,984 blocks, about 7.5 days), mostly through intermediary contracts such as Midas's mTBILL vault and Frax's coordinator. The regular route is one redeemer: all 24 standalone `offchainRedeem` burns in the same window came from one wallet, and each was followed by an exact-value USDC transfer to one other wallet, a median 3.6 minutes later and 3.0–42.8 minutes across the 24 (21 of 24 within 3–4.2 minutes). The link is inferred from the exact amount, the timing and a single recurring payee. No primary source names the wallets. The sending address is a high-volume USDC minter that paid 751 distinct recipients in the same window, so its repetition is not evidence.
+**Answer.** Instant USTB redemptions paid USDC inside the burn transaction (166 of 210 burns across 53,984 blocks, about 7.5 days), mostly through intermediary contracts such as Midas's mTBILL vault and Frax's coordinator. The regular route is one redeemer: all 24 standalone `offchainRedeem` burns in the same window came from one wallet, and each was followed by an exact-value USDC transfer to one other wallet, a median 3.6 minutes later and 3.0–42.8 minutes across the 24 (21 of 24 within 3–4.2 minutes). The link is inferred from the exact amount, the timing and a single recurring payee. For 20 of the 24 burns no unrelated transfer of that amount appears in the search window, so amount and timing alone single out the credit. For the other four (burns of 100,000.00, 115,004.26, 200,000.02 and 250,000.00 USDC) the window holds 57 unrelated transfers in the same amount band, so those four links rest on the recurring payee, not on the amount. No primary source names the wallets. The sending address is a high-volume USDC minter that paid 751 distinct recipients in the same window, so its repetition is not evidence.
 
 This study asks when cash or stablecoins arrive after tokenized Treasury shares burn. The largest burn was a Midas vault withdrawal (79.6% of burned USTB in the November 24–25 window) followed about five hours later by a same-value candidate to a third wallet. That candidate rests on the exact amount alone. [Evidence and limits](docs/RESULTS.md)
 
@@ -31,22 +31,23 @@ The [six-product comparison](docs/RESULTS.md#six-product-route-comparison-as-of-
 
 ## Run it
 
-Run from the repository root with Python 3.10 or later. Offline checks use the standard library. Live checks use curl and keyless public Ethereum RPC endpoints. The issuer-source checks also use Bash, jq, ripgrep, sha256sum and Poppler’s pdftotext.
+Run from the repository root. The verifiers and the offline tests use only the standard library and were run on Python 3.10, 3.12 and 3.14. The card script needs Python 3.11 or later and `requirements-figure.txt` (matplotlib 3.11.2, numpy 2.3.5); it was run on 3.12 and 3.14. Live checks use curl and keyless public Ethereum RPC endpoints. The issuer-source checks also use Bash, jq, ripgrep, sha256sum and Poppler’s pdftotext.
 
 ```sh
 python -m unittest discover -s tests -v
 python -m scripts.kill_test
 python -m scripts.verify_redemption_study
+python -m scripts.amount_collisions
 ```
 
-All 77 tests pass (`python -m unittest discover -s tests`, 72 when matplotlib is absent). The card script is `python -m scripts.figure --check` (needs `requirements-figure.txt`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
+All 96 tests pass (`python -m unittest discover -s tests`; 87 run and the 9 card tests skip when matplotlib is absent). `python -m scripts.amount_collisions` prints the collision numbers quoted above. `python scripts/mutation_probe.py` applies 27 one-line mutants to the guards and counting rules and reports whether the tests catch each. The card script is `python -m scripts.figure --check` (needs `requirements-figure.txt`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
 
 ## Repository layout
 
 - `docs/` contains the study, reproduction commands, sources and review history.
 - `evidence/` contains pinned public ledger inputs and source fingerprints.
 - `posts/` contains text drafts with evidence links.
-- `scripts/` contains the matcher, live and offline verifiers, the logger and the card renderer (`figure.py`).
+- `scripts/` contains the matcher, live and offline verifiers, the logger, the collision counts (`amount_collisions.py`), the mutation probe and the card renderer (`figure.py`).
 - `assets/fonts/` holds the OFL card fonts with their hashes.
 - `tests/` contains the offline test suite.
 
