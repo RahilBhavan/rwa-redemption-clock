@@ -1,61 +1,67 @@
 {
   "rubric_version": 1,
-  "round": 4,
+  "round": 5,
   "reviewer": "claude-opus-5-5",
-  "reviewed_head": "71af420c0dc9758b0c118231ba44052d89a4dab3",
-  "reviewed_at": "2026-11-28T19:21:41Z",
+  "reviewed_head": "f1c9cd9952b77ed687387b682c6b9836f7b0d235",
+  "reviewed_at": "2026-11-28T20:45:37Z",
   "scores": {
-    "answer": 6,
-    "evidence": 6,
-    "reproducibility": 8,
-    "usefulness": 7,
-    "completeness": 7,
-    "documentation": 8,
-    "post_kit": 6,
-    "code": 6
+    "answer": 8,
+    "evidence": 7,
+    "reproducibility": 9,
+    "usefulness": 8,
+    "completeness": 9,
+    "documentation": 7,
+    "post_kit": 8,
+    "code": 7
   },
-  "overall": 6,
+  "overall": 7,
   "gaps": [
     {
-      "dimension": "answer",
-      "issue": "The regular-route cohort is the round-2 reviewer's probe window, REGULAR = (26,478,000, end). The shared census contains 24 standalone offchainRedeem burns, all by 0x6435…09ce, but only the last 15 were searched. METHOD states this, but README and the title present '15 of 15' and '180–252 seconds' as the regular-route clock. A reviewer holdout (dRPC keyless reads, NAV from RedemptionIdle at each burn block, logs filtered to 0x55fe…44b8 → 0x101f…f1cc) found exact-value credits for all 9 unsearched burns (gross 200,004.00, 100,000.00, 119,435.00, 101,270.00, 115,004.26, 285,646.72, 587,000.00, 71,597.50 and 70,180.97 USDC). Their lags were 19, 19, 17, 16, 36, 45, 214, 15 and 19 blocks. The pattern therefore replicates out of sample (24/24), which strengthens the inference. The 24-burn median stays at about 18 blocks (about 3.6 min). But the range runs from about 3 minutes to about 43 minutes, not 180–252 s. The 587,000 USDC credit at 214 blocks lies outside the verifier's ±50-block search, so DISTANCE caps the observable lag at about 10 minutes by construction. The title also generalizes one redeemer to 'regular ones'.",
-      "fix": "Set REGULAR to the full census (WEEK[0]). Widen the after-side search, for example to 300 blocks, or state the cap beside every lag claim. Re-pin evidence/ustb-cross-wallet.json and update the expected pairs and tests. Restate the README title and answer as 'one regular-route redeemer: 24 of 24 burns paired, median ~3.6 min, range ~3–43 min'. Report the instant and regular rows on the same window.",
-      "owner": "agent"
+      "dimension": "evidence",
+      "owner": "agent",
+      "issue": "The placebo framing overstates what amount alone shows. RESULTS says the ±2%/±5% shifted-price search (4 hits in 96 windows, 0.042 per window) 'is the chance that an unrelated transfer falls in a burn's band'. The real windows contain 75 in-band transfers besides the 24 route credits. Eighteen are the payee's onward transfers. The other 57 unrelated hits sit on four round-value burns (100,000.00: 33; 200,000.01: 12; 250,000.00: 10; 115,004.26: 2), about 2.4 per window, roughly 57 times the placebo rate. Shifting a round amount by a few percent moves it off the round value, so the placebo measures chance for typical amounts only. The computation is correct (it counts each burn's own -50..+300 window, with no double counting across 25-block chunks). Only the sentence interpreting it is wrong.",
+      "fix": "Reword: 'For non-round amounts the shifted-price search finds 0.042 unrelated hits per window, and 20 of the 24 burns had no unrelated in-band transfer. Round amounts collide often (57 unrelated hits on four burns). For those burns the link rests on the single recurring payee, not the amount.' Optionally report the placebo separately for round and non-round burns."
+    },
+    {
+      "dimension": "documentation",
+      "owner": "agent",
+      "issue": "Stale 15-burn text remains after the repair. RESULTS 'Burn counts and shares by window' says 'The five reviewer-window and one selected-window standalone burns all recur in the 15-pair cohort. The wider window has 24 standalone burns, 15 of which were screened for this pattern.' The README and Later-credits section contradict it (all 24 searched). ROADMAP.md, added after round 4, still states '15 of 15 burns … 180–252 s later', lists a 'Round-3 independent review' as feature 1 and asks the screen to 'find the known 15 pairs'.",
+      "fix": "Change the RESULTS sentence to the 24-burn cohort (all 24 searched and paired). Refresh the ROADMAP current-state paragraph and features 1–2 to the round-5 state."
     },
     {
       "dimension": "evidence",
-      "issue": "RESULTS treats 'repeated sender' as evidence for both the regular-route link and the Midas candidate. The report also flags sender_seen_in_cohort=true. 0x55fe…44b8 is an authorized USDC minter with heavy unrelated activity. In about 3,000 blocks after block 26,458,122, the reviewer saw multi-million-USDC burns to the zero address and many transfers to other wallets, including repeated 200,000 USDC transfers to 0x7f60…b752. Sender repetition therefore carries little linking weight. The inference rests on the exact amount, the timing and the single payee 0x101f…f1cc. For the Midas candidate it rests on the exact amount alone, sent to an otherwise unrelated wallet.",
-      "fix": "In RESULTS and README, describe 0x55fe as a high-volume authorized USDC minter address, likely a mint/redeem operations wallet, without assigning an owner. Drop 'repeated sender' as supporting evidence for the Midas candidate. Rest the regular-route inference on amount, timing and the single recurring payee, and quantify the chance of a random ±0.02 USDC hit per burn from the scanned transfer counts.",
-      "owner": "agent"
+      "owner": "agent",
+      "issue": "The '18 onward transfers from the payee to 0x0fc356…1034' finding is limited by the window. Onward transfers are seen only inside each burn's 300-block search window and only in the exact amount band, so the 6 unseen ones may be later or split. The finding is also more informative than its placement suggests. The same 0x0fc356 address sent the superseded 50,164.74 USDC credit to the burning wallet, so USDC appears to cycle burner ← 0x0fc356 ← payee ← minter. That supports the one-redeemer reading, but it is reported only as a competitor statistic.",
+      "fix": "State '18 of the 24 credits were forwarded in the same amount to 0x0fc356…1034 within the search window (later or split forwards would be missed)'. Add one sentence in the Later-credits inference noting the burner ← 0x0fc356 ← payee loop as onchain fact, with ownership unassigned."
     },
     {
-      "dimension": "post_kit",
-      "issue": "evidence/burn-to-usdc.png titles itself 'USTB burn to USDC', a label rather than the point. No script in the repository regenerates it and no automated chart check exists. DECISIONS records a manual self-check only. Its 180–252 s axis and '15 inferred pairs' will be wrong once the 24-burn cohort is used. Draft 1 ('15 of 15 … 3–4 minutes later') carries the same window-specific claim.",
-      "fix": "Add a figure script with a --check mode (data from the verifier report, word count, contrast, geometry) and rebuild the card from the 24-burn result. Use a title that states the point, for example 'Regular-route USDC arrived minutes after the burn'. Choose an axis that shows the tail, such as a log or broken scale. Update Draft 1's numbers and keep the 'one redeemer' qualifier.",
-      "owner": "agent"
+      "dimension": "reproducibility",
+      "owner": "agent",
+      "issue": "The README says 'Python 3.10 or later', but requirements-figure.txt pins numpy 2.2.6, which has no CPython 3.14 wheel and fails to build from source here (uv venv -p 3.14). The documented METHOD command uses --only-binary=:all:, so it also fails on 3.14. The card check works on 3.13.15. The stdlib verifier and tests run on 3.14. The sister repo fixed the same pin in cc5340a.",
+      "fix": "Bump numpy in requirements-figure.txt to a release with 3.14 wheels (for example 2.3.5) and re-run figure --check. Or state the supported Python range for the card next to the command."
     },
     {
       "dimension": "code",
-      "issue": "Reviewer mutation probe: 15 single-line mutants, 7 killed. Eight survived. (1) share_source attribution (source = row['from']), which collapses the README's '143 of 166 routed (106 Frax, 21 Midas, 16 other)' split. (2) The Midas-withdrawal selector check in bucket_sources. (3) instant_or_pattern_percent dropping pattern shares (the README and RESULTS 7.622%). (4) Removing the burner from eligible() payees. (5) Corridor tie rule > changed to >=. (6) Treating same-block transfers as 'after'. (7) Removing the net-payout ≤ gross guard in kill_test. (8) The dust boundary < changed to <=. The offline CLI test asserts the standalone and Midas fields but not the census buckets or sources. The full report reproduces byte for byte (SHA-256 42383c64…), but no test compares it.",
-      "fix": "In test_cli_reproduces_offline_with_no_network, assert the routed split by share_source, the bucket counts per window, and the percentages, or compare the whole report against a pinned hash. Add unit cases for the burner-as-payee exclusion, a tied corridor, a same-block hit, payout > gross and a 1.000000 USDC credit.",
-      "owner": "agent"
+      "owner": "agent",
+      "issue": "Fresh reviewer probe: 15 single-line mutants, 5 killed. The whole-report SHA test kills anything that changes the replay output. Guards and the card check are mostly untested. Survivors: figure --check word limit (+5), contrast threshold (4.5 to 0.5) and dot-overlap distance; the kill_test payout-below-calldata-minimum guard, the route log-sequence 'order[-1] < event index' guard and the receipt transactionIndex check; the logger's date-boundary timestamp guard and stored date-stop check; the placebo window upper bound (<= to <); and the nonpositive-lag guard (near-equivalent, since same-block credits are already excluded).",
+      "fix": "Add negative tests: feed figure.check a 21-word copy, a low-contrast palette and two coincident dots and assert each ValueError. Add kill_test cases for payout < minimum and a manager leg after the event. Add a logger case with an earlier boundary timestamp and a mismatched stored date stop. Add a placebo case with a transfer exactly at the window's upper block."
     },
     {
       "dimension": "completeness",
+      "owner": "time",
       "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The seven-day Midas vault follow-up becomes observable after 2026-12-02 10:51:47 UTC.",
-      "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage.",
-      "owner": "time"
+      "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage and lag distributions per window."
     },
     {
       "dimension": "post_kit",
-      "issue": "The headline framing, the replacement card design and any posting are owner decisions.",
-      "fix": "Rahil approves the reframed headline and card after the agent fixes above, and decides whether and when to post (target before 2027-01-18).",
-      "owner": "rahil"
+      "owner": "rahil",
+      "issue": "The headline framing, the rebuilt card and any posting are owner decisions.",
+      "fix": "Rahil approves the one-redeemer headline and card (evidence/burn-to-usdc.png, SHA-256 b87bb5df…) and decides whether and when to post (target before 2027-01-18)."
     }
   ],
   "rahil_decisions": [
-    "After the agent extends the regular-route cohort to all 24 burns and rebuilds the card, approve the headline and decide whether and when to post the drafts (target before 2027-01-18).",
-    "Approve the replacement burn-to-USDC card design."
+    "Approve or reject the one-redeemer headline and the rebuilt burn-to-USDC card (SHA-256 b87bb5df…).",
+    "Decide whether and when to post the drafts (target before 2027-01-18); none is authorized now."
   ],
   "history": [
     {
@@ -93,17 +99,79 @@
         "post_kit": 6,
         "code": 6
       },
-      "reviewed_at": "2026-11-28T19:21:41Z"
+      "reviewed_at": "2026-11-28T19:21:41Z",
+      "gaps": [
+        {
+          "dimension": "answer",
+          "issue": "The regular-route cohort is the round-2 reviewer's probe window, REGULAR = (26,478,000, end). The shared census contains 24 standalone offchainRedeem burns, all by 0x6435…09ce, but only the last 15 were searched. METHOD states this, but README and the title present '15 of 15' and '180–252 seconds' as the regular-route clock. A reviewer holdout (dRPC keyless reads, NAV from RedemptionIdle at each burn block, logs filtered to 0x55fe…44b8 → 0x101f…f1cc) found exact-value credits for all 9 unsearched burns (gross 200,004.00, 100,000.00, 119,435.00, 101,270.00, 115,004.26, 285,646.72, 587,000.00, 71,597.50 and 70,180.97 USDC). Their lags were 19, 19, 17, 16, 36, 45, 214, 15 and 19 blocks. The pattern therefore replicates out of sample (24/24), which strengthens the inference. The 24-burn median stays at about 18 blocks (about 3.6 min). But the range runs from about 3 minutes to about 43 minutes, not 180–252 s. The 587,000 USDC credit at 214 blocks lies outside the verifier's ±50-block search, so DISTANCE caps the observable lag at about 10 minutes by construction. The title also generalizes one redeemer to 'regular ones'.",
+          "fix": "Set REGULAR to the full census (WEEK[0]). Widen the after-side search, for example to 300 blocks, or state the cap beside every lag claim. Re-pin evidence/ustb-cross-wallet.json and update the expected pairs and tests. Restate the README title and answer as 'one regular-route redeemer: 24 of 24 burns paired, median ~3.6 min, range ~3–43 min'. Report the instant and regular rows on the same window.",
+          "owner": "agent"
+        },
+        {
+          "dimension": "evidence",
+          "issue": "RESULTS treats 'repeated sender' as evidence for both the regular-route link and the Midas candidate. The report also flags sender_seen_in_cohort=true. 0x55fe…44b8 is an authorized USDC minter with heavy unrelated activity. In about 3,000 blocks after block 26,458,122, the reviewer saw multi-million-USDC burns to the zero address and many transfers to other wallets, including repeated 200,000 USDC transfers to 0x7f60…b752. Sender repetition therefore carries little linking weight. The inference rests on the exact amount, the timing and the single payee 0x101f…f1cc. For the Midas candidate it rests on the exact amount alone, sent to an otherwise unrelated wallet.",
+          "fix": "In RESULTS and README, describe 0x55fe as a high-volume authorized USDC minter address, likely a mint/redeem operations wallet, without assigning an owner. Drop 'repeated sender' as supporting evidence for the Midas candidate. Rest the regular-route inference on amount, timing and the single recurring payee, and quantify the chance of a random ±0.02 USDC hit per burn from the scanned transfer counts.",
+          "owner": "agent"
+        },
+        {
+          "dimension": "post_kit",
+          "issue": "evidence/burn-to-usdc.png titles itself 'USTB burn to USDC', a label rather than the point. No script in the repository regenerates it and no automated chart check exists. DECISIONS records a manual self-check only. Its 180–252 s axis and '15 inferred pairs' will be wrong once the 24-burn cohort is used. Draft 1 ('15 of 15 … 3–4 minutes later') carries the same window-specific claim.",
+          "fix": "Add a figure script with a --check mode (data from the verifier report, word count, contrast, geometry) and rebuild the card from the 24-burn result. Use a title that states the point, for example 'Regular-route USDC arrived minutes after the burn'. Choose an axis that shows the tail, such as a log or broken scale. Update Draft 1's numbers and keep the 'one redeemer' qualifier.",
+          "owner": "agent"
+        },
+        {
+          "dimension": "code",
+          "issue": "Reviewer mutation probe: 15 single-line mutants, 7 killed. Eight survived. (1) share_source attribution (source = row['from']), which collapses the README's '143 of 166 routed (106 Frax, 21 Midas, 16 other)' split. (2) The Midas-withdrawal selector check in bucket_sources. (3) instant_or_pattern_percent dropping pattern shares (the README and RESULTS 7.622%). (4) Removing the burner from eligible() payees. (5) Corridor tie rule > changed to >=. (6) Treating same-block transfers as 'after'. (7) Removing the net-payout ≤ gross guard in kill_test. (8) The dust boundary < changed to <=. The offline CLI test asserts the standalone and Midas fields but not the census buckets or sources. The full report reproduces byte for byte (SHA-256 42383c64…), but no test compares it.",
+          "fix": "In test_cli_reproduces_offline_with_no_network, assert the routed split by share_source, the bucket counts per window, and the percentages, or compare the whole report against a pinned hash. Add unit cases for the burner-as-payee exclusion, a tied corridor, a same-block hit, payout > gross and a 1.000000 USDC credit.",
+          "owner": "agent"
+        },
+        {
+          "dimension": "completeness",
+          "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The seven-day Midas vault follow-up becomes observable after 2026-12-02 10:51:47 UTC.",
+          "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage.",
+          "owner": "time"
+        },
+        {
+          "dimension": "post_kit",
+          "issue": "The headline framing, the replacement card design and any posting are owner decisions.",
+          "fix": "Rahil approves the reframed headline and card after the agent fixes above, and decides whether and when to post (target before 2027-01-18).",
+          "owner": "rahil"
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "overall": 7,
+      "head": "f1c9cd9952b77ed687387b682c6b9836f7b0d235",
+      "scores": {
+        "answer": 8,
+        "evidence": 7,
+        "reproducibility": 9,
+        "usefulness": 8,
+        "completeness": 9,
+        "documentation": 7,
+        "post_kit": 8,
+        "code": 7
+      },
+      "reviewed_at": "2026-11-28T20:45:37Z"
     }
   ],
   "verification": {
-    "tests": "54 tests OK (fresh local clone of 71af420, Python stdlib)",
-    "offline_report": "python -m scripts.verify_redemption_study exit 0; report SHA-256 42383c6455a7008b34f5c31e48058f997abd5436962a8c0a630bd5e0ca86c4d3 matches HANDOFF",
-    "routed_split": "jq over comparisons.week.USTB.sources gives Frax 106, Midas 21, 0x0000…78bd5 14 and 0x5a68…4119 2 = 143 of 166 matched. Reproduces",
-    "number_check": "week 166/210 burns, 27.108% of shares; reviewer window 11/22, 5.329%, 7.622% with pattern; Midas 1,911,241/2,400,975.616970 = 79.603%; lags 180–252 s, median 216; vault hit 21,581,859.51 USDC at +18,384 s. All match",
-    "holdout": "Keyless dRPC reads for the 9 standalone burns before block 26,478,000: all 9 have exact-value 0x55fe→0x101f credits, at 15–45 blocks for 8 and 214 blocks for the 587,000 USDC burn",
-    "mutation_probe": "15 mutants, 7 killed (see code gap). All reverted; both trees clean. The live-mode full verifier (1.1M-transfer vault scan) was not rerun",
-    "timer": "rwa-redemption-clock.timer and data/ untouched"
+    "environment": "Fresh local clone of f1c9cd9 in ~/scratch; stdlib tests and verifier on uv Python 3.14.8; figure venv on Python 3.13.15 (requirements-figure.txt numpy 2.2.6 fails to build on 3.14); heavy steps under the shared workload budget",
+    "tests": "Python 3.13 with matplotlib: Ran 77, OK. Python 3.14 stdlib: Ran 72, OK (1 skipped)",
+    "offline_report": "python -m scripts.verify_redemption_study exit 0; report SHA-256 51fea4e9554a12808572b4388763e28f17fe61b553bcd67560c2f454da687d89 matches HANDOFF",
+    "figure": "python -m scripts.figure --check passes (24 lags, 20 words, 13.20:1); the PNG is unchanged and byte-identical to the repo (b87bb5df…)",
+    "number_check": "standalone: targets 24, unique_matches 24, one burner, one sender, one recipient, unpaired 0; lag_seconds min 180, max 2568, median 216 (12th and 13th sorted = 216); 21 lags in 180-252 s; lag_blocks 15..214; search window 50/300; 785,440 transfers over 7,116 blocks; placebo 4 hits / 96 windows (-5%:1, -2%:3, +2%:0, +5%:0), mean 0.041667; after_candidates 99, amount_only_unique 4; sender census 13,730 transfers, 751 recipients, 4,402 > 1,000 USDC to others, 10 USDC x139; payee onward transfers to 0x0fc356…1034: 18; week census 166/210, 27.108%, routed 106 + 21 + 14 + 2 = 143. All printed values match",
+    "placebo_review": "decoy_count counts in-band transfers for each shifted price inside each burn's own window; logs sit in exactly one 25-block chunk, so no double counting; the 96 = 24 burns x 4 shifts. Computation correct; the interpretation sentence overstates it (see the evidence gap)",
+    "mutation_probe": "15 fresh single-line mutants; 5 killed, 10 survived (figure check guards x3, kill_test guards x3, logger guards x2, placebo window bound, near-equivalent lag guard). All reverted; scratch clone and repo trees clean. The live verifier was not rerun",
+    "timer": "rwa-redemption-clock.timer, its unit and data/ untouched"
   },
-  "note": "Round 3 attempts on fd11b26 ended at a provider rate limit before scoring (commit fe93d0b); this round-4 review scores 71af420."
+  "reviewed_scope": "Round-4 repair f1c9cd9 (plus the roadmap commit 95864f0): 24-burn cohort, 300-block window, sender census, placebo, receipt fallback, figure.py card and check, new tests",
+  "round4_gap_status": {
+    "answer (15-burn subset, title generalized)": "closed: all 24 burns searched, 24/24 paired, the title and answer say one redeemer",
+    "evidence (repeated sender as evidence; window cap)": "closed: sender census (13,730 transfers, 751 recipients) and 'not evidence' wording; 300-block window stated beside lag claims; longest lag 214 blocks",
+    "post_kit (label title, no script, 15-burn card)": "closed: scripts/figure.py --check, point-stating title, log axis, 24 lags",
+    "code (8 surviving mutants)": "closed for the listed mutants (census tests plus a whole-report SHA pin); fresh guard mutants survive (new gap)",
+    "completeness (time)": "open, time-owned"
+  }
 }

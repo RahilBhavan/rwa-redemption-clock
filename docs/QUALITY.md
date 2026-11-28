@@ -1,5 +1,79 @@
 # Quality review
 
+## Round 5 · f1c9cd9
+
+- Rubric version: 1
+- Reviewer: claude-opus-5-5. The builders were GPT-6.2 Sol and Astra, a different model family.
+- Reviewed HEAD: `f1c9cd9952b77ed687387b682c6b9836f7b0d235` (equal to `origin/main`)
+- Reviewed at: 2026-11-28T20:45Z
+- Overall: **7/10**, up from 6. Evidence, documentation and code tie for lowest.
+
+| Dimension | Score | One-line reason |
+| --- | ---: | --- |
+| Answer | 8 | The answer now says one redeemer, with 24 of 24 burns paired at 3.0–42.8 min (median 3.6) and the window cap stated. The title is long but accurate. |
+| Evidence | 7 | Every number reproduces. The placebo sentence calls 0.042 hits per window "the chance" of an unrelated hit, but the real windows hold 57 unrelated hits on four round-value burns. The 18 onward forwards are limited by the window. |
+| Reproducibility | 9 | The offline report is byte-identical (`51fea4e9…`), with 77 tests, and the card check passes. On 3.14, `requirements-figure.txt` (numpy 2.2.6) fails to install, although the README says 3.10+. |
+| Usefulness | 8 | The full-census redeemer clock and the Midas and Frax routing go beyond RWA.xyz and the issuer dashboards. It covers one redeemer in one week, and more windows are time-owned. |
+| Completeness | 9 | Every round-4 agent gap is delivered. The baseline, the year-end capture and the seven-day vault check wait on dates. |
+| Documentation | 7 | The RESULTS census section still says "15-pair cohort … 15 of which were screened". ROADMAP still states "15 of 15 … 180–252 s" and a round-3 review. |
+| Post kit | 8 | The card has a point title and a log axis and is built and checked by script. Draft 1 matches. |
+| Code | 7 | The whole-report SHA pin catches output changes. In a fresh probe, 10 of 15 guard and card-check mutants survive. |
+
+### Round-5 verification
+
+- Fresh clone at `f1c9cd9`. On Python 3.14 (stdlib only), 72 tests are OK with 1 skipped. On Python 3.13.15 with `requirements-figure.txt`, **77 tests are OK**.
+- `python -m scripts.verify_redemption_study`: exit 0. The report SHA-256 `51fea4e9…` matches HANDOFF.
+- `python -m scripts.figure --check`: pass (24 lags, 20 words, 13.20:1). The PNG is unchanged (`b87bb5df…`).
+- Spot checks against the report, all matching:
+  - 24 targets, 24 unique matches, 1 burner, 1 sender, 1 payee, 0 unpaired.
+  - Lags 180–2,568 s with median 216. 21 of 24 fall in 180–252 s. Blocks 15–214, window 50/300.
+  - 785,440 transfers over 7,116 blocks.
+  - Placebo: 4 hits in 96 windows (−5%: 1, −2%: 3, +2%: 0, +5%: 0).
+  - 99 later candidates, 4 burns with a unique amount-only hit.
+  - Sender census: 13,730 transfers to 751 recipients.
+  - 18 payee forwards to `0x0fc356…1034`.
+  - 166 of 210 burns, 27.108% of shares, routed split 106 + 21 + 14 + 2 = 143.
+- The timer, its unit and `data/` were not touched. The live verifier was not rerun.
+
+### Round-4 gaps
+
+| Gap | Status |
+| --- | --- |
+| 15-burn subset presented as the regular route | **Closed.** All 24 searched, 24/24 paired, stated as one redeemer |
+| Repeated sender cited as evidence; window cap omitted | **Closed.** A sender census is added, and the 300-block window is stated beside lag claims (longest lag 214 blocks) |
+| Card title is a label, with no script or check | **Closed.** `scripts/figure.py --check` and a log axis |
+| Eight surviving mutants | **Closed** for those mutants. Fresh guard mutants survive (see below) |
+| Year-end capture | Open, time-owned |
+
+### Placebo review
+
+`decoy_count` searches each shifted price (±2%, ±5%) inside that burn's own −50…+300 window. Each log sits in exactly one 25-block chunk, so nothing is double-counted. 96 = 24 burns × 4 shifts. **The computation is correct.** The interpretation is not. Of the 75 in-band transfers other than the route credits, 18 are the payee's own same-amount forwards. The other 57 fall on four round-value burns: 100,000.00 (33), 200,000.01 (12), 250,000.00 (10) and 115,004.26 (2). The other 20 burns had no unrelated in-band transfer, which fits the placebo. A shift of a few percent moves a round amount off its round value, so the placebo measures chance only for non-round amounts. For the round burns the link rests on the single recurring payee. RESULTS says the competitors cluster at round amounts, but it should not call 0.042 "the chance".
+
+### Onward forwards
+
+The payee forwarded 18 of the 24 credits in the same amount to `0x0fc356…1034`, within the search window. The same address sent the superseded 50,164.74 USDC credit to the burning wallet. That suggests a cycle: burner ← `0x0fc356` ← payee ← minter. It supports the one-redeemer reading. It is now reported only as a competitor count, without the window limit.
+
+### Mutation probe
+
+15 fresh single-line mutants, 5 killed. The survivors:
+- `figure --check`: the word limit, the contrast threshold and the dot-overlap distance.
+- `kill_test`: the payout-below-minimum guard, the log-sequence guard and the receipt `transactionIndex` check.
+- The logger: the date-boundary timestamp check and the stored date-stop check.
+- The placebo window upper bound (`<=` changed to `<`).
+- The nonpositive-lag guard, which is near-equivalent.
+
+All mutants were reverted and the trees are clean.
+
+### Remaining agent fixes
+
+1. Reword the placebo sentence (non-round only; round burns rely on the payee).
+2. Fix the stale "15-pair cohort / 15 screened" RESULTS sentence and refresh ROADMAP.
+3. State the window limit on the 18 onward forwards and note the burner ← `0x0fc356` ← payee cycle.
+4. Bump numpy in `requirements-figure.txt` for 3.14, or state the supported range for the card.
+5. Add negative tests for the card-check, `kill_test` and logger guards and for the placebo window edge.
+
+Owner items: approve the headline and card, and decide on posting. Time items: the November 30 baseline, the December 1 to January 7 capture and the seven-day vault check after 2026-12-02 10:51:47 UTC.
+
 ## Round 4 · 71af420
 
 - Rubric version: 1
