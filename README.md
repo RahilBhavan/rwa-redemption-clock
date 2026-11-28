@@ -1,24 +1,24 @@
-# Redemption clock: USTB instant redemptions pay in the burn transaction and regular ones appear to pay about 3.6 minutes later
+# Redemption clock: USTB instant redemptions pay in the burn transaction, and one regular-route redeemer's USDC arrived 3–43 minutes after the burn
 
 [![Code license: MIT](https://img.shields.io/badge/code%20license-MIT-blue.svg)](LICENSE)
 
-![USTB burn to USDC on Ethereum, November 23–27, 2026. Instant USDC was paid in the burn transaction. Fifteen inferred regular-route pairs span 180–252 seconds from burn to credit.](evidence/burn-to-usdc.png)
+![One redeemer's USDC arrived 3–43 min after the burn. Dot plot on a log scale of 24 inferred burn-to-credit lags, with a median of 3.6 minutes. 24 of 24 burns paired.](evidence/burn-to-usdc.png)
 
-**Answer.** Instant USTB redemptions paid USDC inside the burn transaction (166 of 210 burns across 53,984 blocks, about 7.5 days), mostly through intermediary contracts such as Midas's mTBILL vault and Frax's coordinator. On the regular route, 15 of 15 burns by one redeemer were each followed 180–252 seconds later (median 216) by an exact-value USDC transfer to a different wallet. The regular-route link is inferred from amount, sender and timing, with no primary source naming the wallets.
+**Answer.** Instant USTB redemptions paid USDC inside the burn transaction (166 of 210 burns across 53,984 blocks, about 7.5 days), mostly through intermediary contracts such as Midas's mTBILL vault and Frax's coordinator. The regular route is one redeemer: all 24 standalone `offchainRedeem` burns in the same window came from one wallet, and each was followed by an exact-value USDC transfer to one other wallet, a median 3.6 minutes later and 3.0–42.8 minutes across the 24 (21 of 24 within 3–4.2 minutes). The link is inferred from the exact amount, the timing and a single recurring payee. No primary source names the wallets. The sending address is a high-volume USDC minter that paid 751 distinct recipients in the same window, so its repetition is not evidence.
 
-This study asks when cash or stablecoins arrive after tokenized Treasury shares burn. The largest burn was a Midas vault withdrawal (79.6% of burned USTB in the November 24–25 window) followed about five hours later by a same-value candidate to a third wallet. [Evidence and limits](docs/RESULTS.md)
+This study asks when cash or stablecoins arrive after tokenized Treasury shares burn. The largest burn was a Midas vault withdrawal (79.6% of burned USTB in the November 24–25 window) followed about five hours later by a same-value candidate to a third wallet. That candidate rests on the exact amount alone. [Evidence and limits](docs/RESULTS.md)
 
 ### What this shows
 
 - **Instant route.** Payment lands in the burn transaction, and 143 of the 166 matched payouts went to an intermediary contract first (106 Frax, 21 Midas, 16 other), so the immediate payee is often not the end investor.
-- **Regular route.** For this redeemer the chain shows a cash leg about 3.6 minutes after the burn, to a separate wallet, which a risk team can use as a reconciliation lag and not as a settlement time.
+- **Regular route.** For this one redeemer the chain shows a cash leg 3.0–42.8 minutes after the burn (median 3.6), to a separate wallet. A risk team can use it as a reconciliation lag, not as a settlement time or a rule for other redeemers. The search window reaches 300 blocks (about an hour) after each burn and the longest lag was 214 blocks, so the window did not clip a lag. A later credit would be missed.
 - **Unseen.** One 1,911,241-share Midas vault withdrawal dominates burn totals on a given day, and whether it was a redemption or a book-entry move is unproven. Burn totals alone overstate investor exits and understate visible payouts.
 
 ## Results
 
 | Ethereum observation | Result |
 | --- | --- |
-| USTB regular route, November 23–27, 2026 | **15 of 15** standalone burns by one wallet had a recurring cross-wallet amount match. Median lag **216 seconds**. [Pair evidence](docs/RESULTS.md#later-usdc-credits) |
+| USTB regular route, November 19–27, 2026 | **24 of 24** standalone burns by one wallet had an exact-value credit on one recurring route. Median lag **216 seconds**, range **180–2,568 seconds**. Same window as the instant row below. [Pair evidence](docs/RESULTS.md#later-usdc-credits) |
 | USTB instant route, November 19–27, 2026 | **166 of 210** burns had a same-transaction manager payment, covering **27.108%** of burned shares. [Shared burn census](docs/RESULTS.md#burn-counts-and-shares-by-window) |
 | Midas vault, November 24–25, 2026 | One vault withdrawal accounted for **79.6%** of USTB burned in the reviewer window. A **21.58 million USDC** candidate reached a third wallet about five hours later. [Vault and calldata](docs/RESULTS.md#the-largest-midas-withdrawal) |
 | OUSG, November 19–27, 2026 | One burn, with USDC paid in the same transaction. The narrower November 24–25 comparison had zero OUSG burns. [OUSG coverage](docs/RESULTS.md#ousg-comparison) |
@@ -39,14 +39,15 @@ python -m scripts.kill_test
 python -m scripts.verify_redemption_study
 ```
 
-All 54 offline tests pass (`python -m unittest discover -s tests`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
+All 77 tests pass (`python -m unittest discover -s tests`, 72 when matplotlib is absent). The card script is `python -m scripts.figure --check` (needs `requirements-figure.txt`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
 
 ## Repository layout
 
 - `docs/` contains the study, reproduction commands, sources and review history.
 - `evidence/` contains pinned public ledger inputs and source fingerprints.
 - `posts/` contains text drafts with evidence links.
-- `scripts/` contains the matcher, live and offline verifiers, and logger.
+- `scripts/` contains the matcher, live and offline verifiers, the logger and the card renderer (`figure.py`).
+- `assets/fonts/` holds the OFL card fonts with their hashes.
 - `tests/` contains the offline test suite.
 
 ## Documentation

@@ -65,7 +65,7 @@ Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops 
 
 ## 2026-11-28 · Round-two gap closure
 
-Each agent-owned gap in `QUALITY.json` (round 2, 4/10 on `ab2314f`) maps to a repository location. The score is unchanged until a fresh independent review of the delivered head.
+Each agent-owned gap in `QUALITY.json` (round 2, 4/10 on `ab2314f`) maps to a repository location. The counts in this table describe the 15-burn cohort and are superseded by the [round-four repair](#2026-11-28--round-four-repair). The score is unchanged until a fresh independent review of the delivered head.
 
 | Gap | Where it is closed |
 | --- | --- |
@@ -79,3 +79,17 @@ Each agent-owned gap in `QUALITY.json` (round 2, 4/10 on `ab2314f`) maps to a re
 | Post drafts | Rewritten in `posts/DRAFTS.md` from these findings. |
 
 Open: the independent re-review, Rahil's headline and design approval, the vault seven-day follow-up after December 2 10:51:47 UTC, and the year-end capture (time-owned).
+
+## 2026-11-28 · Round-four repair
+
+Round 4 scored 6/10 at `71af420`. The agent-owned gaps and their repairs:
+
+- **Cohort.** Search all 24 standalone burns in the shared census (`REGULAR = WEEK`), not the 15 from a reviewer-chosen start. The nine earlier burns replicate the pattern (24 of 24 paired). Restate the title, answer, card and Draft 1 as one redeemer, with the full 3.0–42.8 minute range and the 3.6 minute median.
+- **Window.** The 50-block (about 10 minute) cap hid lags. `BEFORE = 50` and `AFTER = 300` are parameters, pinned in the evidence (`search.window`) and re-pinned with `--repin-credits --after-blocks N`. The longest lag, 214 blocks, is inside the window, and the 300-block cap is stated beside every lag claim.
+- **Repeated sender.** Stop treating it as evidence. A pinned census shows `0x55fe…44b8` made 13,730 USDC transfers to 751 recipients in the study window. The link rests on the exact amount, the timing and a single recurring payee. The Midas candidate rests on the exact amount alone.
+- **Chance hits.** Placebo prices (gross shifted by ±2% and ±5%) quantify unrelated in-band transfers: 4 in 96 burn windows.
+- **Receipts.** PublicNode no longer serves receipts older than about a week. Candidate receipts fall back to dRPC and Nodies in a fixed order.
+- **Card.** `scripts/figure.py` renders the card from the verifier report and `--check` validates plotted lags, title and subtitle against the report, text bounds, 20 words and contrast. The card title states the point and a log axis shows the tail.
+- **Mutants.** `tests/test_census_and_payees.py` pins the routed split by share source, the Midas selector, pattern shares in the percentage, the burner-as-payee exclusion, tied corridors, same-block credits, the payout-above-gross guard and the one-USDC dust boundary, plus a SHA-256 of the whole replay report. All eight surviving mutants and four more edits were killed.
+- **Left open.** The November 30 baseline and the December 1 to January 7 capture (time), the seven-day vault follow-up after 2026-12-02 10:51:47 UTC (time), and Rahil's headline, card and posting decisions. The hourly capture timer, its unit and `data/` files were not touched.
+

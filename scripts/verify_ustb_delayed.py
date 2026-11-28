@@ -36,8 +36,12 @@ def targets():
                 }
 
 
-def transfer_chunk(url, first, last, recipient=None):
-    topics = [TRANSFER] if recipient is None else [TRANSFER, None, indexed(recipient)]
+def transfer_chunk(url, first, last, recipient=None, sender=None):
+    topics = [TRANSFER]
+    if sender is not None or recipient is not None:
+        topics += [None if sender is None else indexed(sender)]
+    if recipient is not None:
+        topics.append(indexed(recipient))
     chunk = rpc(url, "eth_getLogs", {
         "address": USDC, "topics": topics, "fromBlock": hex(first), "toBlock": hex(last),
     })
@@ -49,12 +53,13 @@ def transfer_chunk(url, first, last, recipient=None):
         require(first <= block <= last and index >= 0 and tx_index >= 0 and (block, index) not in logs
                 and raw["removed"] is False and raw["address"] == USDC and len(raw["topics"]) == 3
                 and raw["topics"][0] == TRANSFER, "USDC transfer outside filter or duplicated")
-        sender, payee = (address(checked_hex(topic, 32)[2:]) for topic in raw["topics"][1:])
+        origin, payee = (address(checked_hex(topic, 32)[2:]) for topic in raw["topics"][1:])
         require(recipient is None or payee == recipient, "USDC transfer outside recipient filter")
+        require(sender is None or origin == sender, "USDC transfer outside sender filter")
         logs[block, index] = {
             "block": block, "log_index": index, "tx_index": tx_index,
             "block_hash": checked_hex(raw["blockHash"], 32),
-            "tx": checked_hex(raw["transactionHash"], 32), "sender": sender, "recipient": payee,
+            "tx": checked_hex(raw["transactionHash"], 32), "sender": origin, "recipient": payee,
             "usdc_raw": int(checked_hex(raw["data"], 32), 16),
         }
     return [logs[key] for key in sorted(logs)]

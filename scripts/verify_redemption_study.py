@@ -11,8 +11,9 @@ from statistics import median
 from time import sleep
 
 from scripts.kill_test import (
-    BLOCKSCOUT, DRPC, EVIDENCE, IMPLEMENTATION_SLOT, ONDO_MANAGER, OUSG, REDEMPTION_IDLE, TRANSFER,
-    USDC, USTB, ZERO, LogRangeLimit, RetryableRead, address, digest, fetch_json, indexed, require, rpc, words,
+    BLOCKSCOUT, DRPC, EVIDENCE, IMPLEMENTATION_SLOT, ONDO_MANAGER, OUSG, PUBLICNODE, REDEMPTION_IDLE, TRANSFER,
+    USDC, USTB, ZERO, LogRangeLimit, RetryableRead, address, digest, fetch_json, indexed, project_receipt, require, rpc,
+    words,
 )
 from scripts.redemption_logger import PROVIDERS, agreed_header, checked_hex, finalized_header, first_at_or_after, header
 from scripts.verify_ustb_delayed import NAV_SCALE, merged, parse_nav, transfer_chunk, validate_candidate
@@ -22,7 +23,7 @@ from scripts.verify_ustb_range import WINDOWS, agreed_burn_logs, read_receipts, 
 BURN_PIN = EVIDENCE.with_name("study-burns.json.gz")
 PIN = EVIDENCE.with_name("ustb-cross-wallet.json")
 WEEK = (26450000, 26503983)
-REGULAR = (26478000, WEEK[1])
+REGULAR = WEEK  # every standalone offchainRedeem in the shared census, not a reviewer-chosen start
 MIDAS = "0x569d7dccbf6923350521ecbc28a555a500c4f0ec"
 FRAX = "0x19d7df1387e7722fccce2aab4b7ffc72e6592934"
 MTBILL = "0xdd629e5241cbc5919847783e6c96b2de4754e438"
@@ -33,7 +34,9 @@ WITHDRAW = "0x9ca7c1e047552a8048d924a5a8d3c150eb861086a72a9100e5f19d1176c1b746"
 LOG_PROVIDERS = PROVIDERS  # dRPC and BlockPI
 ARCHIVE_PROVIDERS = (DRPC, "https://eth-pokt.nodies.app")
 BAND = 20_000  # ±0.02 USDC
-DISTANCE = 50
+BEFORE = 50   # ordering control: in-band transfers up to this many blocks before a burn
+AFTER = 300   # credit search window in blocks after a burn (about 1 hour); a parameter, pinned with the evidence
+DECOY_PERCENT = (-5, -2, 2, 5)  # placebo prices: gross shifted by these percents, to measure chance in-band hits
 
 
 def canonical(value):
@@ -73,9 +76,28 @@ def burn_receipt(receipt):
     return {**receipt, "input": calldata, "logs": logs}
 
 
+RECEIPT_PROVIDERS = (PUBLICNODE, *ARCHIVE_PROVIDERS)  # PublicNode drops receipts after about a week
+
+
+def read_credit_receipt(txid, block):
+    """Read one receipt from the first provider that still serves it, in a fixed order."""
+    for url in RECEIPT_PROVIDERS:
+        try:
+            return project_receipt(rpc(url, "eth_getTransactionReceipt", txid),
+                                   rpc(url, "eth_getTransactionByHash", txid),
+                                   rpc(url, "eth_getBlockByNumber", block, False))
+        except ValueError as error:
+            if "no RPC result" not in str(error):
+                raise
+    raise ValueError(f"no provider serves receipt {txid}")
+
+
 def credit_receipts(hits):
     keys = {hit["tx"]: hex(hit["block"]) for hit in hits}
-    receipts = read_receipts([{"transactionHash": tx, "blockNumber": block} for tx, block in keys.items()])
+    for url in RECEIPT_PROVIDERS:
+        require(rpc(url, "eth_chainId") == "0x1", f"{url}: expected Ethereum mainnet")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        receipts = dict(pool.map(lambda item: (item[0], read_credit_receipt(*item)), keys.items()))
     for receipt in receipts.values():
         receipt["logs"] = [log for log in receipt["logs"] if log["address"] == USDC
                            and log["topics"][:1] == [TRANSFER]]
@@ -154,15 +176,17 @@ def gross(burn, nav):
     return burn["shares_raw"] * price
 
 
-def agreed_transfers(first, last, recipient=None):
+def agreed_transfers(first, last, recipient=None, sender=None):
+    extra = {} if sender is None else {"sender": sender}
+
     def query(url, low, high):
         try:
             for delay in (5, 15, 45):
                 try:
-                    return transfer_chunk(url, low, high, recipient)
+                    return transfer_chunk(url, low, high, recipient, **extra)
                 except RetryableRead:
                     sleep(delay)
-            return transfer_chunk(url, low, high, recipient)
+            return transfer_chunk(url, low, high, recipient, **extra)
         except LogRangeLimit:
             if low == high:
                 raise
@@ -178,20 +202,32 @@ def agreed_transfers(first, last, recipient=None):
     return left
 
 
-def compact_scan(spans, prices):
-    """Keep exact-band transfers plus coverage and a digest of every normalized log."""
+def decoy_count(logs, windows, percent):
+    """Count (window, transfer) pairs in band of the window's gross shifted by percent."""
+    return sum(low <= log["block"] <= high and in_band(log["usdc_raw"], amount * (100 + percent) // 100)
+               for low, high, amount in windows for log in logs)
+
+
+def compact_scan(spans, prices, decoys=()):
+    """Keep exact-band transfers plus coverage and a digest of every normalized log.
+
+    With decoys, also count in-band transfers for each placebo price (gross shifted by that percent)
+    inside each burn's own search window, to measure how often an amount band hits by chance."""
     with ThreadPoolExecutor(max_workers=2) as pool:
         def scan(bounds):
             first, last = bounds
             logs = agreed_transfers(first, last)
             eligible = [(low, high, amount) for low, high, amount in prices if low <= last and high >= first]
-            return {
+            chunk = {
                 "first": first, "last": last, "transfers": len(logs),
                 "sha256": digest(canonical(logs)),
                 "hits": [log for log in logs if any(low <= log["block"] <= high
                                                    and in_band(log["usdc_raw"], amount)
                                                    for low, high, amount in eligible)],
             }
+            if decoys:
+                chunk["decoy_hits"] = {str(percent): decoy_count(logs, eligible, percent) for percent in decoys}
+            return chunk
 
         return list(pool.map(scan, spans))
 
@@ -202,26 +238,51 @@ def chunked(spans, size):
             yield start, min(last, start + size - 1)
 
 
-def regular_spans(targets):
-    return list(chunked(merged([(row["block"] - DISTANCE, row["block"] + DISTANCE) for row in targets]), 25))
+def search_windows(targets, before=BEFORE, after=AFTER):
+    return [(row["block"] - before, row["block"] + after) for row in targets]
 
 
-def collect_search(burns):
+def regular_spans(targets, before=BEFORE, after=AFTER):
+    return list(chunked(merged(search_windows(targets, before, after)), 25))
+
+
+def collect_search(burns, before=BEFORE, after=AFTER):
     _, _, targets, vault = context(burns)
     nav = nav_reads([*targets, vault], burns["receipts"])
-    spans = regular_spans(targets)
-    search = compact_scan(spans, [(row["block"] - DISTANCE, row["block"] + DISTANCE, gross(row, nav))
-                                  for row in targets])
+    spans = regular_spans(targets, before, after)
+    windows = search_windows(targets, before, after)
+    search = compact_scan(spans, [(low, high, gross(row, nav)) for (low, high), row in zip(windows, targets)],
+                          DECOY_PERCENT)
     hits = [log for chunk in search for log in chunk["hits"]]
     headers = {str(block): agreed_header(block, LOG_PROVIDERS) for block in sorted({log["block"] for log in hits})}
     # Discover the cohort before checking the inferred sender/recipient relationship over the full interval.
-    pairs = pair_rows(targets, nav, hits, headers)
+    pairs = pair_rows(targets, nav, hits, headers, before, after)
     payees = {row["credit"]["recipient"] for row in pairs if row["credit"] is not None}
     credits = {payee: recipient_credits(payee, *REGULAR) for payee in sorted(payees | {MIDAS})}
     receipts = credit_receipts(hits)
-    roles = read_minter_roles([pair["credit"] for pair in pairs if pair["credit"] is not None], headers)
-    return {"nav": nav, "regular_scan": search, "headers": headers, "recipient_audits": credits,
-            "credit_receipts": receipts, "minter_roles": roles}
+    matched = [pair["credit"] for pair in pairs if pair["credit"] is not None]
+    roles = read_minter_roles(matched, headers)
+    senders = {credit["sender"] for credit in matched}
+    census = {sender: sender_census(sender, *REGULAR, matched[0]["recipient"]) for sender in sorted(senders)}
+    return {"window": {"before": before, "after": after}, "nav": nav, "regular_scan": search,
+            "headers": headers, "recipient_audits": credits,
+            "credit_receipts": receipts, "minter_roles": roles,
+            "sender_census": census}
+
+
+def sender_census(sender, first, last, payee):
+    """Summarize every canonical USDC transfer the paired sender made, to show how much else it does."""
+    logs = [log for low, high in chunked([(first, last)], 1000) for log in agreed_transfers(low, high, sender=sender)]
+    recipients = Counter(log["recipient"] for log in logs)
+    amounts = Counter(log["usdc_raw"] for log in logs if log["recipient"] != payee)
+    return {
+        "sender": sender, "first": first, "last": last, "transfers": len(logs),
+        "sha256": digest(canonical(logs)), "distinct_recipients": len(recipients),
+        "transfers_to_payee": recipients[payee], "usdc_raw_total": sum(log["usdc_raw"] for log in logs),
+        "transfers_to_others_above_1000_usdc": sum(log["usdc_raw"] > 1000 * NAV_SCALE
+                                                    for log in logs if log["recipient"] != payee),
+        "most_repeated_amount_to_others": [list(item) for item in amounts.most_common(1)],
+    }
 
 
 def recipient_credits(recipient, first, last):
@@ -230,7 +291,7 @@ def recipient_credits(recipient, first, last):
             for log in agreed_transfers(low, high, recipient)]
 
 
-def pair_rows(targets, nav, hits, headers):
+def pair_rows(targets, nav, hits, headers, back=BEFORE, ahead=AFTER):
     def route(log):
         return log["sender"], log["recipient"]
 
@@ -242,7 +303,7 @@ def pair_rows(targets, nav, hits, headers):
     for burn in targets:
         block = burn["block"]
         price = gross(burn, nav)
-        possible = [log for log in hits if abs(log["block"] - block) <= DISTANCE
+        possible = [log for log in hits if -back <= log["block"] - block <= ahead
                     and in_band(log["usdc_raw"], price)]
         after = [log for log in possible if log["block"] > block]
         before = [log for log in possible if log["block"] <= block]
@@ -399,12 +460,30 @@ def pair_ids(pairs):
             for pair in pairs if pair["credit"] is not None]
 
 
+def decoy_summary(chunks, burn_windows):
+    """Chance in-band hits: placebo gross prices searched over each burn's real window."""
+    totals = {}
+    for chunk in chunks:
+        for percent, count in chunk["decoy_hits"].items():
+            totals[percent] = totals.get(percent, 0) + count
+    require(set(totals) == {str(p) for p in DECOY_PERCENT}, "decoy coverage differs")
+    windows = burn_windows * len(totals)
+    hits = sum(totals.values())
+    return {"placebo_percent": sorted(int(p) for p in totals), "placebo_windows": windows,
+            "placebo_hits": hits, "by_percent": {p: totals[p] for p in sorted(totals, key=int)},
+            "mean_hits_per_window": str(round(Decimal(hits) / windows, 6))}
+
+
 def report(bundle):
     burns, search, vault_scan = (bundle[key] for key in ("burns", "search", "vault"))
     week, regular, targets, vault = context(burns)
     nav = search["nav"]
-    prices = [(row["block"] - DISTANCE, row["block"] + DISTANCE, gross(row, nav)) for row in targets]
-    hits = scan_hits(search["regular_scan"], regular_spans(targets), prices)
+    before, after = (search["window"][key] for key in ("before", "after"))
+    require(before >= 0 and after > 0, "invalid pinned search window")
+    windows = search_windows(targets, before, after)
+    prices = [(low, high, gross(row, nav)) for (low, high), row in zip(windows, targets)]
+    hits = scan_hits(search["regular_scan"], regular_spans(targets, before, after), prices)
+    decoys = decoy_summary(search["regular_scan"], len(targets))
     headers = search["headers"]
     require(set(headers) == {str(log["block"]) for log in hits}, "hit headers differ from pin")
     for burn in [*targets, vault]:
@@ -415,7 +494,7 @@ def report(bundle):
         validate_candidate({"burner": hit["recipient"]}, {**hit, "timestamp": header["timestamp"]},
                            search["credit_receipts"][hit["tx"]])
         require(header["hash"] == hit["block_hash"] and header["number"] == hit["block"], "hit header mismatch")
-    pairs = pair_rows(targets, nav, hits, headers)
+    pairs = pair_rows(targets, nav, hits, headers, before, after)
     require(pair_ids(pairs) == bundle["expected_pairs"], "inferred pairs differ from pin")
     matches = [pair for pair in pairs if pair["credit"] is not None]
     roles = search["minter_roles"]
@@ -443,6 +522,13 @@ def report(bundle):
             "all_usdc_raw": sum(log["usdc_raw"] for log in logs),
             "credits_after_withdrawal": [log for log in logs if payee == MIDAS and log["block"] > MIDAS_BLOCK],
         }
+
+    census = search["sender_census"]
+    require(set(census) == {pair["credit"]["sender"] for pair in matches}, "sender census differs from paired senders")
+    for sender, row in census.items():
+        from_sender = sum(log["sender"] == sender for payee in payees for log in audits[payee])
+        require((row["first"], row["last"]) == REGULAR and row["transfers_to_payee"] == from_sender
+                and row["distinct_recipients"] >= len(payees), "sender census differs from the payee audit")
 
     vault_last = vault_scan["boundary"]["number"]
     require(vault_last == WEEK[1], "wrong pinned vault search end")
@@ -502,6 +588,9 @@ def report(bundle):
             "after_candidates": sum(len(pair["after_candidates"]) for pair in pairs),
             "amount_only_unique": sum(pair["amount_only_unique"] for pair in matches),
             "lag_blocks": sorted(pair["blocks"] for pair in matches),
+            "search_window_blocks": {"before": before, "after": after},
+            "unpaired_burns": len(targets) - len(matches),
+            "chance_hits": decoys,
             "repeated_route_preburn_candidates": sum(
                 log["sender"] == pair["credit"]["sender"] and log["recipient"] == pair["credit"]["recipient"]
                 for pair in matches for log in pair["before_or_same_block"]
@@ -510,6 +599,7 @@ def report(bundle):
             "scanned_blocks": sum(c["last"] - c["first"] + 1 for c in search["regular_scan"]), "scanned_transfers": sum(c["transfers"] for c in search["regular_scan"]),
             "recipient_audits": recipients,
             "minter_roles": roles,
+            "sender_census": search["sender_census"],
         },
         "midas": {
             **withdrawal(vault, burns["receipts"][vault["hash"]]), "first_searched": vault_first,
@@ -533,17 +623,38 @@ def main():
     parser.add_argument("--live", nargs="?", const="all", choices=("all", "burns", "credits", "contracts", "vault"))
     parser.add_argument("--seven-day-vault", action="store_true",
                         help="run the unpinned follow-up after its full seven-day cutoff finalizes")
+    parser.add_argument("--repin-credits", action="store_true",
+                        help="re-read the regular-route credit search live and rewrite its pin")
+    parser.add_argument("--after-blocks", type=int, default=AFTER,
+                        help="credit search window after each burn, used with --repin-credits")
     args = parser.parse_args()
-    if args.live and args.seven_day_vault:
+    if args.live and (args.seven_day_vault or args.repin_credits):
+        parser.error("choose one of a pinned live comparison, the seven-day follow-up or a re-pin")
+    if args.seven_day_vault and args.repin_credits:
         parser.error("choose a pinned live comparison or the seven-day follow-up")
     try:
         bundle = read_pin()
         burns = bundle["burns"]
+        if args.repin_credits:
+            require(args.after_blocks > 0, "search window must be positive")
+            require(finalized_header(LOG_PROVIDERS)["number"] >= REGULAR[1] + args.after_blocks,
+                    "regular search has not finalized")
+            search = collect_search(burns, BEFORE, args.after_blocks)
+            _, _, targets, _ = context(burns)
+            hits = [log for chunk in search["regular_scan"] for log in chunk["hits"]]
+            pairs = pair_ids(pair_rows(targets, search["nav"], hits, search["headers"], BEFORE, args.after_blocks))
+            PIN.write_text(json.dumps({**json.loads(PIN.read_text()), "search": search, "expected_pairs": pairs},
+                                      indent=2) + "\n")
+            print(f"Re-pinned {len(pairs)} pairs over a {args.after_blocks}-block window.")
+            return
         if args.live in ("all", "burns"):
             require(read_burns() == burns, "burn evidence differs from pin")
         if args.live in ("all", "credits"):
-            require(finalized_header(LOG_PROVIDERS)["number"] >= REGULAR[1] + DISTANCE, "regular search has not finalized")
-            require(collect_search(burns) == bundle["search"], "USDC search differs from pin")
+            window_ = bundle["search"]["window"]
+            require(finalized_header(LOG_PROVIDERS)["number"] >= REGULAR[1] + window_["after"],
+                    "regular search has not finalized")
+            require(collect_search(burns, window_["before"], window_["after"]) == bundle["search"],
+                    "USDC search differs from pin")
         if args.live in ("all", "contracts"):
             require(read_contracts(burns) == bundle["contracts"], "intermediary evidence differs from pin")
         if args.live in ("all", "vault") or args.seven_day_vault:

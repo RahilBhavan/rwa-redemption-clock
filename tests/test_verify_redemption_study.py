@@ -22,16 +22,16 @@ class StudyTest(unittest.TestCase):
             study.main()
         report = json.loads(output.getvalue())
         standalone = report["standalone"]
-        self.assertEqual((standalone["targets"], standalone["unique_matches"]), (15, 15))
+        self.assertEqual((standalone["targets"], standalone["unique_matches"]), (24, 24))
         self.assertEqual((min(standalone["lag_seconds"]), standalone["median_seconds"],
-                          max(standalone["lag_seconds"])), (180, 216, 252))
+                          max(standalone["lag_seconds"])), (180, 216, 2568))
         self.assertEqual((standalone["amount_only_unique"], standalone["after_candidates"],
                           standalone["before_or_same_block_candidates"],
-                          standalone["repeated_route_preburn_candidates"]), (12, 19, 2, 0))
+                          standalone["repeated_route_preburn_candidates"]), (4, 99, 2, 0))
         (payee,) = standalone["recipients"]
         audit = standalone["recipient_audits"][payee]
         self.assertEqual((audit["all_credits"], audit["paired_credits"],
-                          audit["other_credits_above_1000_usdc"]), (19, 15, []))
+                          audit["other_credits_above_1000_usdc"]), (29, 24, []))
         self.assertTrue(all(standalone["minter_roles"].values()))
         self.assertEqual(report["midas"]["withdraw_log"], 771)
         (vault_credit,) = report["midas"]["search_hits"]

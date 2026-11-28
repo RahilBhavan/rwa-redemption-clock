@@ -172,7 +172,7 @@ The first November 27 historical build used Tenderly alongside BlockPI for logs 
 
 - [dRPC](https://eth.drpc.org) and [BlockPI](https://ethereum.public.blockpi.network/v1/rpc/public) cover the shared Ethereum burn census and headers, recipient-agnostic USDC searches, destination audits and the bounded vault follow-up. They also supplied the original USTB ranges and same-wallet credit control.
 - dRPC and [Nodies](https://eth-pokt.nodies.app) supply independent historical calls for oracle price and precision and the USDC minter role. dRPC supplies historical intermediary slots and runtime, with block hashes checked against the receipt pins and runtime checked against Blockscout.
-- [PublicNode](https://ethereum-rpc.publicnode.com) supplies transaction, receipt and block data. The pins retain only the receipt fields and events used in the analysis. The bounded USDC searches retain counts and fingerprints of all normalized transfers plus the hits, so checking the full population requires live reads.
+- [PublicNode](https://ethereum-rpc.publicnode.com) supplies transaction, receipt and block data. The pins retain only the receipt fields and events used in the analysis. The bounded USDC searches retain counts and fingerprints of all normalized transfers plus the hits, so checking the full population requires live reads. PublicNode returns no receipt for transactions older than about a week. Candidate receipts for the nine earliest burns' credits came from dRPC or Nodies, tried in that fixed order after PublicNode.
 
 [Rerun and comparison commands](METHOD.md#shared-burn-census-and-cross-wallet-search) · [Compressed burn inputs](../evidence/study-burns.json.gz) · [Credit and deployment pin](../evidence/ustb-cross-wallet.json).
 

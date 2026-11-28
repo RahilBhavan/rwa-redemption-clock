@@ -4,13 +4,13 @@ Text drafts for Rahil’s editorial review. The links identify the exact public 
 
 ## Two routes, two clocks
 
-Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns in a 7.5-day Ethereum window. In one wallet's regular-route sample, 15 of 15 burns were followed 3–4 minutes later by an exact-value USDC transfer to a different wallet. The regular link is inferred from amount and timing.
+Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns in a 7.5-day Ethereum window. One wallet made all 24 regular-route burns in that window. Each was followed by an exact-value USDC transfer to another wallet 3–43 minutes later (median 3.6 minutes). The link is inferred from amount, timing and one recurring payee.
 
 [Pairing, denominators and timestamps](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#later-usdc-credits)
 
 ## The largest burn
 
-One Midas mTBILL vault withdrawal was 79.6% of USTB shares burned on Nov. 24–25, 2026. A same-value USDC transfer to a third wallet followed about five hours later, which fits a cash leg but does not prove one. Whether the transfer agent treated it as a redemption is unknown.
+One Midas mTBILL vault withdrawal was 79.6% of USTB shares burned on Nov. 24–25, 2026. A same-value USDC transfer to a third wallet followed about five hours later, which fits a cash leg but does not prove one. The match rests on the exact amount alone. Whether the transfer agent treated it as a redemption is unknown.
 
 [Calldata, log indices and denominator](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-largest-midas-withdrawal)
 
