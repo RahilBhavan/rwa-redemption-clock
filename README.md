@@ -1,10 +1,18 @@
-# Redemption clock: USTB instant payouts were atomic and 15 regular-route burns had later USDC matches
+# Redemption clock: USTB instant redemptions pay in the burn transaction and regular ones appear to pay about 3.6 minutes later
 
 [![Code license: MIT](https://img.shields.io/badge/code%20license-MIT-blue.svg)](LICENSE)
 
 ![USTB burn to USDC on Ethereum, November 23–27, 2026. Instant USDC was paid in the burn transaction. Fifteen inferred regular-route pairs span 180–252 seconds from burn to credit.](evidence/burn-to-usdc.png)
 
-This study asks when cash or stablecoins arrive after tokenized Treasury shares burn. USTB instant payments share the burn transaction. In one regular-route cohort, 15 burns were each followed by a USDC credit to a separate wallet after **180–252 seconds**, with pairing inferred from amount and timing. The largest burn was a Midas vault withdrawal followed about five hours later by a same-value USDC candidate to a third wallet. [Evidence and limits](docs/RESULTS.md)
+**Answer.** Instant USTB redemptions paid USDC inside the burn transaction (166 of 210 burns across 53,984 blocks, about 7.5 days), mostly through intermediary contracts such as Midas's mTBILL vault and Frax's coordinator. On the regular route, 15 of 15 burns by one redeemer were each followed 180–252 seconds later (median 216) by an exact-value USDC transfer to a different wallet. The regular-route link is inferred from amount, sender and timing, with no primary source naming the wallets.
+
+This study asks when cash or stablecoins arrive after tokenized Treasury shares burn. The largest burn was a Midas vault withdrawal (79.6% of burned USTB in the November 24–25 window) followed about five hours later by a same-value candidate to a third wallet. [Evidence and limits](docs/RESULTS.md)
+
+### What this shows
+
+- **Instant route.** Payment lands in the burn transaction, and 143 of the 166 matched payouts went to an intermediary contract first (106 Frax, 21 Midas, 16 other), so the immediate payee is often not the end investor.
+- **Regular route.** For this redeemer the chain shows a cash leg about 3.6 minutes after the burn, to a separate wallet, which a risk team can use as a reconciliation lag and not as a settlement time.
+- **Unseen.** One 1,911,241-share Midas vault withdrawal dominates burn totals on a given day, and whether it was a redemption or a book-entry move is unproven. Burn totals alone overstate investor exits and understate visible payouts.
 
 ## Results
 
@@ -31,7 +39,7 @@ python -m scripts.kill_test
 python -m scripts.verify_redemption_study
 ```
 
-All 54 offline tests passed. See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
+All 54 offline tests pass (`python -m unittest discover -s tests`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
 
 ## Repository layout
 

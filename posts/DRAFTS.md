@@ -2,15 +2,15 @@
 
 Text drafts for Rahil’s editorial review. The links identify the exact public evidence section for each claim.
 
-## The regular-route clock
+## Two routes, two clocks
 
-In one USTB wallet's regular-route sample, all 15 burns were followed by an amount-matched USDC credit to a different wallet. The median lag from burn to credit was 3.6 minutes. The link is inferred from amount and timing.
+Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns in a 7.5-day Ethereum window. In one wallet's regular-route sample, 15 of 15 burns were followed 3–4 minutes later by an exact-value USDC transfer to a different wallet. The regular link is inferred from amount and timing.
 
 [Pairing, denominators and timestamps](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#later-usdc-credits)
 
 ## The largest burn
 
-One Midas mTBILL vault withdrawal accounted for 79.6% of USTB shares burned in a roughly one-day Ethereum window on Nov. 24–25, 2026. The vault admin sent the shares to the USTB token contract.
+One Midas mTBILL vault withdrawal was 79.6% of USTB shares burned on Nov. 24–25, 2026. A same-value USDC transfer to a third wallet followed about five hours later, which fits a cash leg but does not prove one. Whether the transfer agent treated it as a redemption is unknown.
 
 [Calldata, log indices and denominator](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-largest-midas-withdrawal)
 
@@ -18,7 +18,7 @@ One Midas mTBILL vault withdrawal accounted for 79.6% of USTB shares burned in a
 
 A USDC search for credits to a USTB burning wallet found 12 distinct credits. Eight were dust of 0.001 USDC or less. The transfer list needs more context before a credit can be linked to a redemption.
 
-[Dust threshold and alternate candidate](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#the-amount-screen-candidate)
+[Dust threshold and alternate candidate](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#superseded-same-wallet-candidate)
 
 ## BUIDL’s wire cutoff
 

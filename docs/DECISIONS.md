@@ -62,3 +62,20 @@ Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops 
 
 - Restore the original brief’s explicit Tenderly prohibition. The first historical study build used Tenderly after the publication scrub omitted the restriction. Preserve the sourcing record, replace the operational reads, and use fresh permitted feeds to verify the affected evidence before publication.
 - Keep only projections needed for the findings in the new pins. Exclude unrelated router calldata and log payloads. Retain the log positions needed to check ordering, the two intermediary token legs and the full normalized scan digests used for live comparison.
+
+## 2026-11-28 · Round-two gap closure
+
+Each agent-owned gap in `QUALITY.json` (round 2, 4/10 on `ab2314f`) maps to a repository location. The score is unchanged until a fresh independent review of the delivered head.
+
+| Gap | Where it is closed |
+| --- | --- |
+| Pin the 15 burn-credit pairs | `evidence/ustb-cross-wallet.json` holds two-provider logs, headers, the oracle reads and receipts. `tests/test_verify_redemption_study.py` replays it offline and `python -m scripts.verify_redemption_study` re-reads it live. |
+| Two-route headline | [README](../README.md) answer and "What this shows". |
+| Seven-hour candidate | Relabeled [superseded same-wallet candidate](RESULTS.md#superseded-same-wallet-candidate). |
+| Dust and substantive credits | Reported separately there, and the `dust_below_one_usdc` field in `verify_ustb_delayed`. |
+| 0x569d and 0x19d7 | Midas `RedemptionVaultWithUSTB` and the Frax coordinator, [Intermediary route comparison](RESULTS.md#intermediary-route-comparison). |
+| Recipient-agnostic exact-value search | Implemented in `verify_redemption_study` (191,284 transfers, 1,515 blocks, band of shares times oracle price plus or minus 0.02 USDC) and the 7-day vault follow-up. `verify_ustb_delayed` stays as the recipient-restricted control. |
+| Mutation and band-edge tests | `tests/test_verify_ustb_delayed.py` and `tests/test_verify_redemption_study.py`. Fetch errors name the endpoint and retry once on 5xx in `tests/test_public_reads.py`. |
+| Post drafts | Rewritten in `posts/DRAFTS.md` from these findings. |
+
+Open: the independent re-review, Rahil's headline and design approval, the vault seven-day follow-up after December 2 10:51:47 UTC, and the year-end capture (time-owned).

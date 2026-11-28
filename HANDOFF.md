@@ -1,6 +1,6 @@
 # Redemption clock handoff · November 27, 2026 UTC
 
-**Independent score pending.** Published repair `fd11b26` passed 54 tests. Three fresh Opus review attempts returned a provider rate limit before producing an assessment. Resume with a fresh independent review when capacity returns. The previous 4/10 applies to the earlier research revision.
+**Independent score pending (status November 28).** Every agent-owned round-two gap is closed in the repository and listed in [Decisions](docs/DECISIONS.md#2026-11-28--round-two-gap-closure). The README leads with the two-route answer. Published repair `fd11b26` passed 54 tests. Three fresh Opus review attempts returned a provider rate limit before producing an assessment. Resume with a fresh independent review when capacity returns. The previous 4/10 applies to the earlier research revision.
 
 **DONE · Historical study repair.** The regular-route census in blocks 26,478,000–26,503,983 yielded 15 standalone burns by one wallet and 15 recurring cross-wallet amount matches. The credits arrived 180–252 seconds after the burns, with a 216-second median. The matching evidence uses amounts and timing. It leaves wallet ownership, entitlement, actual instructions, legal settlement and request-to-burn time unknown. The historical same-wallet screen remains a negative control, with eight dust transfers and a superseded substantive alternative. [Pairing and controls](docs/RESULTS.md#later-usdc-credits)
 

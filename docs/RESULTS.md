@@ -43,6 +43,12 @@ In the reviewer window, two Midas instant payouts burned another **88,580.265469
 | Midas mTBILL vault `0x569d7dccbf6923350521ecbc28a555a500c4f0ec` | 2 | 88,580.265469 | 1,000,199.724734 |
 | FraxNet coordinator `0x19d7df1387e7722fccce2aab4b7ffc72e6592934` | 8 | 3,950.966819 | 44,613.644303 |
 
+Across the wider interval, **143 of the 166** same-transaction payouts were routed, **106** through the Frax coordinator, **21** through the Midas vault and **16** to two other payees. The counts come from `comparisons.week.USTB.sources` in the offline report. [Command](METHOD.md#shared-burn-census-and-cross-wallet-search)
+
+```sh
+python -m scripts.verify_redemption_study | jq -r '.comparisons.week.USTB.sources[] | select(.bucket=="matched_routed") | [.share_source,.logs] | @tsv'
+```
+
 **Midas.** The official registry names the vault. The deployed `RedemptionVaultWithUSTB` calls USTB's instant manager when its USDC balance is insufficient. At block 26,486,484, mTBILL burned at log 273, the manager paid the vault at log 277, and the vault then sent USDC to another contract at log 281. This is evidence of an mTBILL flow drawing on USTB liquidity. It leaves ultimate entitlement unknown. [Midas source and runtime provenance](SOURCES.md#intermediary-contracts)
 
 **Frax.** The coordinator’s verified `redeemRWA` uses an frxUSD custodian and returns USDC. At block 26,489,090, frxUSD moved to the coordinator and burned at logs 255 and 257, USTB came from the Frax USTB custodian at log 259, and USDC came back from RedemptionIdle at log 264. The coordinator transferred that USDC to the top-level contract at log 268, with subsequent swaps visible. Follow the fund-to-coordinator leg separately from any later trade or beneficiary attribution. [Full Frax receipt](https://eth.blockscout.com/tx/0x678fa4d2c9a39d11efbb1249039f1ee643995e9285e2c08d3dce68ec9eb93a2a) · [Frax source and runtime provenance](SOURCES.md#intermediary-contracts)
@@ -141,9 +147,9 @@ python -m scripts.verify_redemption_study |
 
 **Attribution and terms.** The repeated one-to-one amount-and-time pattern is evidence of a likely related cash leg for this wallet's burn activity. The source and destination wallets' owners, final beneficiary, portal instructions, accepted NAV and legal settlement remain unknown. Superstate describes regular USDC availability subject to liquidity and lets the user choose a destination. The observed clock begins at the burn. The time between the private request and the burn could differ from the minutes measured here. [Issuer timing and conditions](SOURCES.md#ustb)
 
-### The amount-screen candidate
+### Superseded same-wallet candidate
 
-The historical same-wallet screen found **12 distinct canonical USDC credits** across six searches with overlapping follow-up. **Eight were dust** of **0.0001–0.001 USDC** and **four were substantive** under the one-USDC rule. The dust amounts are real transfers from the Circle token contract. Six transfers came from a contract whose implementation Blockscout names `Poisoner`. Two came from a sender with the same opening and closing hex digits. This is consistent with address poisoning. Intent remains unknown. [Sender evidence](SOURCES.md#intermediary-contracts) [Historical negative-control pin](../evidence/ustb-delayed-usdc.json)
+This is the historical same-wallet control, kept to show why a recipient-restricted screen misses the payout. It found **12 distinct canonical USDC credits** across six searches with overlapping follow-up. **Eight were dust** of **0.0001–0.001 USDC** and **four were substantive** under the one-USDC rule. The dust amounts are real transfers from the Circle token contract. Six transfers came from a contract whose implementation Blockscout names `Poisoner`. Two came from a sender with the same opening and closing hex digits. This is consistent with address poisoning. Intent remains unknown. [Sender evidence](SOURCES.md#intermediary-contracts) [Historical negative-control pin](../evidence/ustb-delayed-usdc.json)
 
 One substantive credit of **50,164.74 USDC** from `0x0fc356edfbe4248b5dc8dbb84355da39de391034` reached the burning wallet **26,556 seconds** after block 26,486,685. It was **0.859% below** the oracle estimate and falls outside the cross-wallet amount band. Treat it as a superseded alternate candidate. The same address received both onward transfers described above. The closer amount arrived at another wallet 17 blocks after the burn. A transfer to the burner also needs a transaction-level link to the redemption. [Alternate receipt](https://eth.blockscout.com/tx/0xa18f8fbba887f2d4859e9588c0ba38d16076ce79d8377198a27319af2d0fe031)
 
