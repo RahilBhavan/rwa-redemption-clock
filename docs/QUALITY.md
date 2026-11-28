@@ -1,5 +1,59 @@
 # Quality review
 
+## Round 6 · 7ecc415
+
+- Rubric version: 1
+- Reviewer: claude-opus-5-5. The builders were GPT-6.2 Sol and Astra, a different model family.
+- Reviewed HEAD: `7ecc4154530d0428a17925dbcfce3821a964c36e` (equal to `origin/main`)
+- Reviewed at: 2026-11-28T21:35Z
+- Overall: **7/10**, unchanged. Code is lowest. Evidence and reproducibility rose.
+
+| Dimension | Score | One-line reason |
+| --- | ---: | --- |
+| Answer | 8 | Clear title and answer paragraph. The one-redeemer reading is hedged correctly. The paragraph is long but readable. |
+| Evidence | 8 | The collision framing is now honest (20 clean burns, 4 collided with 57 hits), and the onward count is window-limited. The chain is stated with ownership unassigned. One wording nit: "USDC therefore runs". |
+| Reproducibility | 10 | Offline report SHA `51fea4e9…` matches. The card is byte-identical, and the 3.14 install works. |
+| Usefulness | 8 | A measured burn-to-credit lag by route has no named prior art. It covers one redeemer and one week, and the stress windows are time-owned. |
+| Completeness | 9 | The study is delivered. The baseline, the year-end window and the vault follow-up are time-owned. |
+| Documentation | 8 | The 15-burn text is fixed. Small stale items remain in the HANDOFF title and card wording and in the ROADMAP header. |
+| Post kit | 8 | Accurate and linked, and the card passes. Draft 1 carries nine numbers. |
+| Code | 7 | 27/27 scripted mutants are killed, but fresh ones killed only 6 of 13. Ledger-integrity guards (receipt status, removed logs) are untested. |
+
+### Independent rerun
+
+- `python -m unittest discover -s tests` (fresh clone, uv venv Python 3.14, figure requirements): **96 tests OK**.
+- `python -m scripts.verify_redemption_study` offline: SHA-256 `51fea4e9…`, equal to the test pin. `verify_ustb_range --window all --offline` runs.
+- `python -m scripts.amount_collisions`: placebo 4 hits in 96 windows (0.042). 99 later in-band transfers = 24 credits + 18 onward + 57 unrelated. 20 burns are clean. 4 collided (33, 2, 10 and 12 hits). The same-wallet control has 4 of 4 substantive credits from `0x0fc356…1034`.
+- `python -m scripts.figure --check`: passes. The PNG is byte-identical to `evidence/burn-to-usdc.png` (`b87bb5df…`).
+- `scripts/mutation_probe.py`: 27/27 killed.
+- Spot checks against the report: median 216 s; range 180–2,568 s; 21 lags ≤ 252 s; 166/210 and 27.108%; 143 routed; 2.375 per window ÷ 0.0417 = 57× the placebo rate.
+
+### The chain-loop claim
+
+I checked the full addresses. The four substantive credits to the burner come from exactly `0x0fc356edfbe4248b5dc8dbb84355da39de391034`. That is the same address that receives the payee's 18 onward transfers. It is not the look-alike `0x0fc387865e04d9141ca399f166f6f7bb391f1034`, which sends dust to the payee. That dust pattern fits address poisoning aimed at the payee's habitual counterparty, and it corroborates the forwarding relationship. So each edge of burner ← 0x0fc356 ← payee ← minter is an observed transfer. The hedging is right: ownership is unassigned, and the burner credits are not shown to be proceeds. One nit: "USDC therefore runs…" reads as a funds trace. The burner-credit amounts (581,319.70, 50,164.74, 120,248.22 and 752,244.73) match no forwarded amount, and their timing relative to the forwards is not given. The README does not use the chain, which is the right call.
+
+### Round-5 gaps
+
+| Gap | Status |
+| --- | --- |
+| Evidence: the placebo overstated chance for round amounts | **Closed** |
+| Documentation: stale 15-burn text and ROADMAP | **Closed** (minor new staleness logged) |
+| Evidence: onward transfers window-limited; the loop was underused | **Closed** (wording nit logged) |
+| Reproducibility: numpy pin on 3.14 | **Closed** |
+| Code: 10 surviving mutants | **Closed** for those 10. Fresh probe: 6 of 13 non-equivalent killed |
+
+### Fresh mutants (14, reverted)
+
+Killed: the collisions quantize step, the collided-burn threshold, the header provider-disagreement guard, the NAV staleness bound, the delayed sender filter and the range provider-disagreement guard. Survived: receipt `status == 1` dropped, `removed is False` loosened, the figure dot-over-text guard, the axis bound `>` to `>=`, the logger chainId guard, the range finality guard and the collisions mean rounding (unprinted). Equivalent on the data: the forward-address pick (one forward recipient).
+
+### Remaining agent gaps
+
+1. **Code.** Add negative tests for a status-0 receipt, a `removed: true` log, a wrong chainId, a finalized head below the range end, a dot under text and a lag at `X_MAX`.
+2. **Documentation.** Refresh the HANDOFF title and card wording and the ROADMAP header. Reword the chain sentence to say it links addresses, not specific funds, and give the burner-credit timing.
+3. **Post kit.** Split Draft 1, or drop the 57 and the 7.5-day figure from it.
+
+Rahil: approve the headline and card, and decide on posting. Time: the November 30 baseline, the December 1 to January 7 window and the vault follow-up after December 2.
+
 ## Round 5 · f1c9cd9
 
 - Rubric version: 1

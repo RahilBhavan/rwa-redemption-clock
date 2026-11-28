@@ -1,62 +1,56 @@
 {
   "rubric_version": 1,
-  "round": 5,
+  "round": 6,
   "reviewer": "claude-opus-5-5",
-  "reviewed_head": "f1c9cd9952b77ed687387b682c6b9836f7b0d235",
-  "reviewed_at": "2026-11-28T20:45:37Z",
+  "reviewed_head": "7ecc4154530d0428a17925dbcfce3821a964c36e",
+  "reviewed_at": "2026-11-28T21:35:46Z",
   "scores": {
     "answer": 8,
-    "evidence": 7,
-    "reproducibility": 9,
+    "evidence": 8,
+    "reproducibility": 10,
     "usefulness": 8,
     "completeness": 9,
-    "documentation": 7,
+    "documentation": 8,
     "post_kit": 8,
     "code": 7
   },
   "overall": 7,
   "gaps": [
     {
-      "dimension": "evidence",
+      "dimension": "code",
       "owner": "agent",
-      "issue": "The placebo framing overstates what amount alone shows. RESULTS says the ±2%/±5% shifted-price search (4 hits in 96 windows, 0.042 per window) 'is the chance that an unrelated transfer falls in a burn's band'. The real windows contain 75 in-band transfers besides the 24 route credits. Eighteen are the payee's onward transfers. The other 57 unrelated hits sit on four round-value burns (100,000.00: 33; 200,000.01: 12; 250,000.00: 10; 115,004.26: 2), about 2.4 per window, roughly 57 times the placebo rate. Shifting a round amount by a few percent moves it off the round value, so the placebo measures chance for typical amounts only. The computation is correct (it counts each burn's own -50..+300 window, with no double counting across 25-block chunks). Only the sentence interpreting it is wrong.",
-      "fix": "Reword: 'For non-round amounts the shifted-price search finds 0.042 unrelated hits per window, and 20 of the 24 burns had no unrelated in-band transfer. Round amounts collide often (57 unrelated hits on four burns). For those burns the link rests on the single recurring payee, not the amount.' Optionally report the placebo separately for round and non-round burns."
+      "issue": "The 27 scripted mutants (the round-5 survivors plus 13 more) are all killed, but a fresh probe of 14 single-line mutants killed 6 (13 non-equivalent). Survivors: logger receipt guard 'status == 1' removed, so a reverted transaction's burn would be counted; logger 'removed is False' loosened, so reorged logs would be accepted; the figure dot-overlaps-text guard disabled; the axis bound > X_MAX changed to >=; the logger chainId guard and the verify_ustb_range finality guard removed; and the collisions mean rounding (unprinted). The most-common forward-address mutant is equivalent on the pinned data, where there is only one forward recipient. The whole-report SHA test protects the offline numbers, but the live-path and ledger-integrity guards are still mostly untested.",
+      "fix": "Add logger fixture cases with a status-0 receipt and a removed:true log, and assert each ValueError. Add a fake-RPC case returning chainId 0x5 and a finalized head below the range end. Add a figure case with a dot placed under a text box, and one with a lag exactly at X_MAX."
     },
     {
       "dimension": "documentation",
       "owner": "agent",
-      "issue": "Stale 15-burn text remains after the repair. RESULTS 'Burn counts and shares by window' says 'The five reviewer-window and one selected-window standalone burns all recur in the 15-pair cohort. The wider window has 24 standalone burns, 15 of which were screened for this pattern.' The README and Later-credits section contradict it (all 24 searched). ROADMAP.md, added after round 4, still states '15 of 15 burns … 180–252 s later', lists a 'Round-3 independent review' as feature 1 and asks the screen to 'find the known 15 pairs'.",
-      "fix": "Change the RESULTS sentence to the 24-burn cohort (all 24 searched and paired). Refresh the ROADMAP current-state paragraph and features 1–2 to the round-5 state."
+      "issue": "Small stale bits. HANDOFF's title is dated November 27, and it calls the card 'the round-four card' while the card's headline and checks changed later. ROADMAP's header still says 'Draft, 2026-11-28. Planning only; no repo edits' after edits. RESULTS writes the chain as 'USDC therefore runs burner <- 0x0fc356 <- payee <- minter', which reads as a funds trace. The four burner credits (581,319.70, 50,164.74, 120,248.22 and 752,244.73 USDC) do not match any forwarded amount, and their timing relative to the forwards is not shown.",
+      "fix": "Refresh the HANDOFF title and card wording and the ROADMAP header. Reword the chain sentence to 'transfers run along burner <- 0x0fc356 <- payee <- minter; the amounts do not match, so this links addresses, not specific funds', and give the timing of the four burner credits relative to the nearest forward."
     },
     {
-      "dimension": "evidence",
+      "dimension": "post_kit",
       "owner": "agent",
-      "issue": "The '18 onward transfers from the payee to 0x0fc356…1034' finding is limited by the window. Onward transfers are seen only inside each burn's 300-block search window and only in the exact amount band, so the 6 unseen ones may be later or split. The finding is also more informative than its placement suggests. The same 0x0fc356 address sent the superseded 50,164.74 USDC credit to the burning wallet, so USDC appears to cycle burner ← 0x0fc356 ← payee ← minter. That supports the one-redeemer reading, but it is reported only as a competitor statistic.",
-      "fix": "State '18 of the 24 credits were forwarded in the same amount to 0x0fc356…1034 within the search window (later or split forwards would be missed)'. Add one sentence in the Later-credits inference noting the burner ← 0x0fc356 ← payee loop as onchain fact, with ownership unassigned."
+      "issue": "Draft 1 carries nine numbers (166/210, 7.5 days, 24, 3-43 min, 3.6 min, 20/24, 4, 57) across four claims. It is accurate, but dense for one post.",
+      "fix": "Split the instant and regular routes into two posts, or drop the 57 and the 7.5-day figure from the post and leave them in RESULTS."
     },
     {
-      "dimension": "reproducibility",
-      "owner": "agent",
-      "issue": "The README says 'Python 3.10 or later', but requirements-figure.txt pins numpy 2.2.6, which has no CPython 3.14 wheel and fails to build from source here (uv venv -p 3.14). The documented METHOD command uses --only-binary=:all:, so it also fails on 3.14. The card check works on 3.13.15. The stdlib verifier and tests run on 3.14. The sister repo fixed the same pin in cc5340a.",
-      "fix": "Bump numpy in requirements-figure.txt to a release with 3.14 wheels (for example 2.3.5) and re-run figure --check. Or state the supported Python range for the card next to the command."
-    },
-    {
-      "dimension": "code",
-      "owner": "agent",
-      "issue": "Fresh reviewer probe: 15 single-line mutants, 5 killed. The whole-report SHA test kills anything that changes the replay output. Guards and the card check are mostly untested. Survivors: figure --check word limit (+5), contrast threshold (4.5 to 0.5) and dot-overlap distance; the kill_test payout-below-calldata-minimum guard, the route log-sequence 'order[-1] < event index' guard and the receipt transactionIndex check; the logger's date-boundary timestamp guard and stored date-stop check; the placebo window upper bound (<= to <); and the nonpositive-lag guard (near-equivalent, since same-block credits are already excluded).",
-      "fix": "Add negative tests: feed figure.check a 21-word copy, a low-contrast palette and two coincident dots and assert each ValueError. Add kill_test cases for payout < minimum and a manager leg after the event. Add a logger case with an earlier boundary timestamp and a mismatched stored date stop. Add a placebo case with a transfer exactly at the window's upper block."
+      "dimension": "usefulness",
+      "owner": "time",
+      "issue": "One redeemer in one 7.5-day window says nothing yet about month-end or quarter-end stress, which a risk team would ask about first.",
+      "fix": "After the December 1 to January 7 capture finalizes, report the lag distribution per window (and run a quarter-end window if Rahil approves a longer capture)."
     },
     {
       "dimension": "completeness",
       "owner": "time",
-      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The seven-day Midas vault follow-up becomes observable after 2026-12-02 10:51:47 UTC.",
-      "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage and lag distributions per window."
+      "issue": "The November 30 UTC baseline, the December 1, 2026 to January 7, 2027 capture and the seven-day Midas vault follow-up (observable after 2026-12-02 10:51:47 UTC) lie in the future.",
+      "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage and lags per window."
     },
     {
       "dimension": "post_kit",
       "owner": "rahil",
-      "issue": "The headline framing, the rebuilt card and any posting are owner decisions.",
-      "fix": "Rahil approves the one-redeemer headline and card (evidence/burn-to-usdc.png, SHA-256 b87bb5df…) and decides whether and when to post (target before 2027-01-18)."
+      "issue": "The headline framing, the card and any posting are owner decisions.",
+      "fix": "Rahil approves the one-redeemer headline and card (evidence/burn-to-usdc.png, SHA-256 b87bb5df...) and decides whether and when to post (target before 2027-01-18)."
     }
   ],
   "rahil_decisions": [
@@ -154,24 +148,40 @@
         "code": 7
       },
       "reviewed_at": "2026-11-28T20:45:37Z"
+    },
+    {
+      "round": 6,
+      "overall": 7,
+      "head": "7ecc4154530d0428a17925dbcfce3821a964c36e",
+      "scores": {
+        "answer": 8,
+        "evidence": 8,
+        "reproducibility": 10,
+        "usefulness": 8,
+        "completeness": 9,
+        "documentation": 8,
+        "post_kit": 8,
+        "code": 7
+      },
+      "reviewed_at": "2026-11-28T21:35:46Z"
     }
   ],
   "verification": {
-    "environment": "Fresh local clone of f1c9cd9 in ~/scratch; stdlib tests and verifier on uv Python 3.14.8; figure venv on Python 3.13.15 (requirements-figure.txt numpy 2.2.6 fails to build on 3.14); heavy steps under the shared workload budget",
-    "tests": "Python 3.13 with matplotlib: Ran 77, OK. Python 3.14 stdlib: Ran 72, OK (1 skipped)",
-    "offline_report": "python -m scripts.verify_redemption_study exit 0; report SHA-256 51fea4e9554a12808572b4388763e28f17fe61b553bcd67560c2f454da687d89 matches HANDOFF",
-    "figure": "python -m scripts.figure --check passes (24 lags, 20 words, 13.20:1); the PNG is unchanged and byte-identical to the repo (b87bb5df…)",
-    "number_check": "standalone: targets 24, unique_matches 24, one burner, one sender, one recipient, unpaired 0; lag_seconds min 180, max 2568, median 216 (12th and 13th sorted = 216); 21 lags in 180-252 s; lag_blocks 15..214; search window 50/300; 785,440 transfers over 7,116 blocks; placebo 4 hits / 96 windows (-5%:1, -2%:3, +2%:0, +5%:0), mean 0.041667; after_candidates 99, amount_only_unique 4; sender census 13,730 transfers, 751 recipients, 4,402 > 1,000 USDC to others, 10 USDC x139; payee onward transfers to 0x0fc356…1034: 18; week census 166/210, 27.108%, routed 106 + 21 + 14 + 2 = 143. All printed values match",
-    "placebo_review": "decoy_count counts in-band transfers for each shifted price inside each burn's own window; logs sit in exactly one 25-block chunk, so no double counting; the 96 = 24 burns x 4 shifts. Computation correct; the interpretation sentence overstates it (see the evidence gap)",
-    "mutation_probe": "15 fresh single-line mutants; 5 killed, 10 survived (figure check guards x3, kill_test guards x3, logger guards x2, placebo window bound, near-equivalent lag guard). All reverted; scratch clone and repo trees clean. The live verifier was not rerun",
-    "timer": "rwa-redemption-clock.timer, its unit and data/ untouched"
+    "environment": "Fresh clone of 7ecc415 in ~/scratch, uv venv Python 3.14 with requirements-figure.txt; PYTHONDONTWRITEBYTECODE=1; heavy steps under workload_budget; data/ and the hourly timer untouched",
+    "tests": "Ran 96 tests, OK",
+    "offline_replay": "verify_redemption_study offline SHA-256 51fea4e9... matches the pinned EXPECTED_REPORT_SHA256; verify_ustb_range --window all --offline runs",
+    "amount_collisions": "placebo 4/96 (0.042); 99 = 24 credits + 18 onward + 57 unrelated; 20 burns clean, 4 collided (33/2/10/12); same-wallet control 4/4 from 0x0fc356edfbe4248b5dc8dbb84355da39de391034 (full address checked; the poisoning look-alike 0x0fc387...1034 is a different address)",
+    "figure": "--check passes; PNG b87bb5df... byte-identical to evidence",
+    "mutation_probe": "27/27 killed",
+    "fresh_mutants": "14 applied, 6 killed, 1 equivalent on data",
+    "spot_checks": "median 216 s, range 180-2,568 s, 21 lags <= 252 s, 166/210 and 27.108%, 143 routed, 57/2.375 per window = 57x placebo"
   },
-  "reviewed_scope": "Round-4 repair f1c9cd9 (plus the roadmap commit 95864f0): 24-burn cohort, 300-block window, sender census, placebo, receipt fallback, figure.py card and check, new tests",
-  "round4_gap_status": {
-    "answer (15-burn subset, title generalized)": "closed: all 24 burns searched, 24/24 paired, the title and answer say one redeemer",
-    "evidence (repeated sender as evidence; window cap)": "closed: sender census (13,730 transfers, 751 recipients) and 'not evidence' wording; 300-block window stated beside lag claims; longest lag 214 blocks",
-    "post_kit (label title, no script, 15-burn card)": "closed: scripts/figure.py --check, point-stating title, log axis, 24 lags",
-    "code (8 surviving mutants)": "closed for the listed mutants (census tests plus a whole-report SHA pin); fresh guard mutants survive (new gap)",
-    "completeness (time)": "open, time-owned"
+  "reviewed_scope": "Round-5 repair 7ecc415 (and pin bump a744230) at HEAD 7ecc415: amount-collision framing and scripts/amount_collisions.py, onward-transfer and burner<-0x0fc356 chain, stale 15-burn text, numpy pin, mutation probe and new tests",
+  "round5_gap_status": {
+    "evidence (placebo overstated for round amounts)": "closed: 20/24 vs 4 collided burns (57 hits) stated in README, RESULTS, Draft 1",
+    "documentation (stale 15-burn text, ROADMAP)": "closed; minor new staleness logged",
+    "evidence (onward transfers window-limited; chain loop)": "closed: 18 of 24 within 300 blocks stated; chain stated with ownership unassigned (wording nit logged)",
+    "reproducibility (numpy pin on 3.14)": "closed: numpy 2.3.5 installs on uv Python 3.14; card byte-identical",
+    "code (10 survivors of 15)": "closed for those; fresh probe 6/13 non-equivalent killed"
   }
 }
