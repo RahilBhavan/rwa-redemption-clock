@@ -6,6 +6,6 @@ kiwisolver==1.5.1
 packaging==26.4
 pillow==13.0.0
 pyparsing==3.3.3
-numpy==2.2.6
+numpy==2.3.5
 python-dateutil==2.9.0.post0
 six==1.17.0
