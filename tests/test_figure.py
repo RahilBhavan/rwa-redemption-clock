@@ -67,6 +67,25 @@ class CardTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the axis"):
             figure.check(fig, parts, wide, self.standalone)
 
+    def test_lag_exactly_on_the_axis_limits_is_not_outside_the_axis(self):
+        for edge in (figure.X_MIN, figure.X_MAX):
+            with self.subTest(edge=edge):
+                edge_lags = [*self.minutes[:-1], edge]
+                fig, parts = self.render(edge_lags)
+                try:
+                    figure.check(fig, parts, edge_lags, self.standalone)
+                except ValueError as error:
+                    self.assertNotIn("outside the axis", str(error))
+
+    def test_dot_under_text_is_rejected(self):
+        fig, parts = self.render()
+        marks = parts["axes"].transData.transform(
+            figure.np.column_stack([parts["dots"].get_offsets()[:, 0], parts["ys"]]))
+        x, y = marks[0]
+        fig.text(x / fig.dpi / fig.get_figwidth(), y / fig.dpi / fig.get_figheight(), "x", ha="center", va="center")
+        with self.assertRaisesRegex(ValueError, "A dot overlaps text"):
+            figure.check(fig, parts, self.minutes, self.standalone)
+
     def test_word_limit_allows_the_limit_and_rejects_one_more(self):
         fig, parts = self.render()
         count = sum(len(figure.re.findall(r"\b[\w.’]+(?:[–-][\w.]+)*", text)) for text in parts["words"].values())

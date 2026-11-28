@@ -25,26 +25,29 @@ class Chain:
         self.omit = {}
         self.header_override = {}
         self.timestamps = {}
+        self.status = {}
+        self.removed = False
+        self.chain_id = "0x1"
         for height, name in [(2, "ousg"), (3, "ousg-subscribe"), (6, "ustb-offchain")]:
             receipt = copy.deepcopy(CASES[name]["receipt"])
             receipt.update(block=height, block_hash=hash_for(height))
             self.receipts[receipt["hash"]] = receipt
 
-    def raw_logs(self, receipt):
+    def raw_logs(self, receipt, removed=False):
         provenance = {
             "blockNumber": hex(receipt["block"]), "blockHash": receipt["block_hash"],
             "transactionHash": receipt["hash"], "transactionIndex": hex(receipt["transaction_index"]),
         }
         return [
             {"address": log["address"], "topics": log["topics"], "data": log["data"],
-             "logIndex": hex(log["index"]), "removed": False, **provenance}
+             "logIndex": hex(log["index"]), "removed": removed, **provenance}
             for log in receipt["logs"]
         ]
 
     def __call__(self, url, method, *args):
         provider = logger.PROVIDERS.index(url)
         if method == "eth_chainId":
-            return "0x1"
+            return self.chain_id
         if method == "eth_getBlockByNumber":
             height = self.finalized[provider] if args[0] == "finalized" else int(args[0], 16)
             return {
@@ -60,7 +63,7 @@ class Chain:
             for receipt in self.receipts.values():
                 if not first <= receipt["block"] <= last:
                     continue
-                logs.extend(log for log in self.raw_logs(receipt)
+                logs.extend(log for log in self.raw_logs(receipt, self.removed)
                             if log["address"] in query["address"]
                             and all(topic is None or topic == actual
                                     for topic, actual in zip(query["topics"], log["topics"]))
@@ -72,7 +75,7 @@ class Chain:
             "transactionIndex": hex(receipt["transaction_index"]), "from": receipt["from"], "to": receipt["to"],
         }
         if method == "eth_getTransactionReceipt":
-            return {**fields, "transactionHash": args[0], "status": "0x1", "logs": self.raw_logs(receipt)}
+            return {**fields, "transactionHash": args[0], "status": self.status.get(args[0], "0x1"), "logs": self.raw_logs(receipt)}
         if method == "eth_getTransactionByHash":
             return {**fields, "hash": args[0], "input": receipt["input"]}
         raise AssertionError(method)
@@ -171,6 +174,29 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(logger.read_date_stop(self.db), stop)
         with self.assertRaisesRegex(ValueError, "stored exclusive date boundary differs"):
             logger.record_date_stop(self.db, {"header": {"number": 8}, "previous": {"number": 7}})
+
+    def test_failed_transaction_receipt_is_rejected(self):
+        logger.bind_window(self.db, BLOCKS)
+        self.chain.status[CASES["ousg"]["receipt"]["hash"]] = "0x0"
+        with self.assertRaisesRegex(ValueError, "invalid supply event transaction"):
+            logger.scan(self.db, BLOCKS, 2, 12)
+        self.assertIsNone(logger.checkpoint(self.db))
+
+    def test_removed_log_from_a_reorg_is_rejected(self):
+        logger.bind_window(self.db, BLOCKS)
+        self.chain.removed = True
+        with self.assertRaisesRegex(ValueError, "invalid or duplicate range log"):
+            logger.scan(self.db, BLOCKS, 2, 12)
+        self.assertIsNone(logger.checkpoint(self.db))
+
+    def test_wrong_chain_id_is_rejected_before_any_read(self):
+        logger.bind_window(self.db, BLOCKS)
+        self.chain.chain_id = "0x5"
+        with self.assertRaisesRegex(ValueError, "expected Ethereum mainnet"):
+            logger.scan(self.db, BLOCKS, 2, 12)
+        with self.assertRaisesRegex(ValueError, "expected Ethereum mainnet"):
+            logger.finalized_header()
+        self.assertIsNone(logger.checkpoint(self.db))
 
     def test_provider_disagreement_does_not_commit_empty_coverage(self):
         logger.bind_window(self.db, BLOCKS)

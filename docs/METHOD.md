@@ -44,7 +44,7 @@ From the repository root, use curl and Python 3.10 or later for the verifiers an
 ```sh
 python -m unittest discover -s tests -v
 python -m scripts.amount_collisions   # placebo rate, unrelated in-band transfers, forwarding address
-python scripts/mutation_probe.py      # 27 one-line mutants; exits 1 if any survives (card tests need the card environment)
+python scripts/mutation_probe.py      # 41 one-line mutants; exits 1 if any survives (card tests need the card environment)
 python -m scripts.kill_test
 python -m scripts.kill_test --live
 python -m scripts.kill_test --live --case ustb-routed

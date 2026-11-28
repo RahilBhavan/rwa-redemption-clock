@@ -2,7 +2,8 @@
 
 Applies each mutant to a scratch copy, runs the unit suite and reports killed or SURVIVED. Group `r5` is the ten
 input-check mutants the round-five reviewer found surviving (the card, kill test, logger and verifier guards).
-Group `x` adds further guards and the collision-count rules. Not included: `order[-1] < event index` to `<=`, which
+Group `x` adds further guards and the collision-count rules. Group `r6` is the round-six reviewer's fresh survivors
+(receipt status, reorged logs, chain ID, finality, dot-over-text, axis bounds, collision rounding and forward pick). Not included: `order[-1] < event index` to `<=`, which
 is equivalent because the event log and the manager legs are distinct logs with distinct indices. A mutant whose text is not found reports `n/a` and
 counts as a failure, so a refactor cannot hide a mutant silently.
 Usage: python3 scripts/mutation_probe.py   (exits 1 if any mutant survives or is missing)
@@ -14,8 +15,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-F, K, L, V, A = ("scripts/figure.py", "scripts/kill_test.py", "scripts/redemption_logger.py",
-                 "scripts/verify_redemption_study.py", "scripts/amount_collisions.py")
+F, K, L, V, A, R = ("scripts/figure.py", "scripts/kill_test.py", "scripts/redemption_logger.py",
+                    "scripts/verify_redemption_study.py", "scripts/amount_collisions.py", "scripts/verify_ustb_range.py")
 # (name, file, old text, new text, group)
 MUTANTS = [
  ("card word limit 20 to 25", F, "WORD_LIMIT = 20", "WORD_LIMIT = 25", "r5"),
@@ -54,6 +55,23 @@ MUTANTS = [
   "]\n        onward", "x"),
  ("collisions: substantive > to >=", A, "credit[\"usdc_raw\"] > SUBSTANTIVE_RAW", "credit[\"usdc_raw\"] >= SUBSTANTIVE_RAW", "x"),
  ("collisions: forward sender check", A, "credit[\"sender\"] == forward_to", "credit[\"sender\"] != forward_to", "x"),
+ # round-six survivors
+ ("logger receipt status == 1 dropped", L, "receipt[\"status\"] == 1 and receipt[\"transaction_index\"] >= 0", "receipt[\"transaction_index\"] >= 0", "r6"),
+ ("logger removed-log guard loosened", L, "raw[\"removed\"] is False and first <= block", "raw[\"removed\"] is not None and first <= block", "r6"),
+ ("logger chain ID guard removed", L, "        require(rpc(url, \"eth_chainId\") == \"0x1\", f\"{url}: expected Ethereum mainnet\")\n    tips",
+  "        pass\n    tips", "r6"),
+ ("range removed-log guard loosened", R, "index >= 0 and raw[\"removed\"] is False", "index >= 0 and raw[\"removed\"] is not None", "r6"),
+ ("range receipt status == 1 dropped", R, "and receipt[\"hash\"] == txid and receipt[\"status\"] == 1", "and receipt[\"hash\"] == txid", "r6"),
+ ("range log chain ID guard removed", R, "    require(rpc(url, \"eth_chainId\") == \"0x1\", f\"{url}: expected Ethereum mainnet\")\n    size",
+  "    pass\n    size", "r6"),
+ ("range receipt chain ID guard removed", R, "require(rpc(PUBLICNODE, \"eth_chainId\") == \"0x1\", \"expected Ethereum mainnet\")", "pass", "r6"),
+ ("range finality guard removed", R, "require(finalized_header()[\"number\"] >= last,", "require(True,", "r6"),
+ ("range finality >= last to >= first", R, "finalized_header()[\"number\"] >= last", "finalized_header()[\"number\"] >= first", "r6"),
+ ("card dot-over-text guard disabled", F, "if box.x0 - radius < x < box.x1 + radius and box.y0 - radius < y < box.y1 + radius:", "if False:", "r6"),
+ ("card axis max > to >=", F, "max(minutes) > X_MAX", "max(minutes) >= X_MAX", "r6"),
+ ("card axis min < to <=", F, "min(minutes) < X_MIN", "min(minutes) <= X_MIN", "r6"),
+ ("collisions: mean rounding 1 to 2 places", A, "/ len(collided), 1)", "/ len(collided), 2)", "r6"),
+ ("collisions: forward pick most to least common", A, "forwards.most_common(1)[0][0]", "forwards.most_common()[-1][0]", "r6"),
 ]
 
 
@@ -72,7 +90,7 @@ def main(repo=ROOT):
             run = subprocess.run([sys.executable, "-W", "ignore", "-m", "unittest", "discover", "-s", "tests"],
                                  cwd=work, capture_output=True, text=True)
             results.append((name, group, "killed" if run.returncode else "SURVIVED"))
-    for group in ("r5", "x"):
+    for group in ("r5", "x", "r6"):
         rows = [r for r in results if r[1] == group]
         print(f"group {group}: killed {sum(r[2] == 'killed' for r in rows)}/{len(rows)}")
     for name, group, status in results:

@@ -104,3 +104,14 @@ Round 5 scored 7/10 at `f1c9cd9`. The agent-owned gaps and their repairs:
 - **Python and card.** Stdlib scripts and tests were run on 3.10, 3.12 and 3.14. The card needs 3.11 or later and `requirements-figure.txt` (numpy 2.3.5 from `a744230`), run on 3.12 and 3.14.
 - **Mutants.** `scripts/mutation_probe.py` applies 27 one-line mutants (the ten surviving input checks from round 5 plus further guards and the collision rules) and kills all 27. One mutant, `order[-1] < event index` to `<=`, is equivalent because those are distinct logs, and is excluded. New negative tests cover the card word limit, contrast and dot distance, the payout minimum and zero payout, the manager-leg order, the receipt transaction index, the date-boundary timestamp and parent, the stored date stop, the placebo window ends and the non-positive lag guards.
 - **Left open.** Time-owned captures (baseline, year-end, seven-day vault follow-up after 2026-12-02 10:51:47 UTC) and Rahil's headline, card and posting decisions. The hourly capture timer, its unit and `data/` were not touched.
+
+
+## 2026-11-28 · Round-six repair
+
+Round 6 scored 7/10 at `7ecc415`. The agent-owned gaps and their repairs:
+
+- **Untested input checks.** New tests fail if the check is deleted: a status-0 receipt and a `removed: true` log in the logger and in the range verifier, a wrong chain ID in the logger (`finalized_header`) and in both range reads, a finalized head one block below the range end, a dot placed under text, and lags exactly at `X_MIN` and `X_MAX`. `scripts/mutation_probe.py` group `r6` applies 14 mutants for these and for the two collision-rule survivors (the unprinted mean rounding and the forward-address pick, now tested with two recipients). All 41 mutants are killed. With the dot-over-text test disabled the probe reports that mutant as a survivor.
+- **Chain sentence.** RESULTS now says the chain links observed transfers between the same addresses, not a traced flow of the same funds. `python -m scripts.amount_collisions` prints the new `blocks_to_nearest_onward` for the four burner credits (253, -1,374, -92 and 322 blocks; positive when the payee's nearest in-window onward transfer is later).
+- **Documentation.** The HANDOFF title and card wording, the ROADMAP header and current state, and STATE are refreshed.
+- **Post kit.** Draft 1 is split into an instant-route post and a regular-route post. The regular-route post carries 24, 3–43 minutes and 3.6 minutes. The 7.5-day figure stays with the instant post, and the 20/24, four collided burns and 57 stay in RESULTS.
+- **Left open.** Round 7 is the last review. Not agent-owned: Rahil's headline, card and posting decisions, and the time-owned baseline, year-end and seven-day vault captures. The hourly timer, its unit, `data/` and the logger's CLI were not touched.

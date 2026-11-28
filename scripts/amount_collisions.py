@@ -49,8 +49,18 @@ def classify_candidates(pairs):
     return forward_to, rows
 
 
-def burner_credits_from_forward(forward_to, pin_path=None):
-    """Substantive USDC credits to the burning wallet in the pinned same-wallet control, by sender."""
+def onward_blocks(pairs, forward_to):
+    """Blocks of the payee's onward transfers to the forward address (window-limited: only those in band)."""
+    return sorted({log["block"] for pair in pairs if pair["credit"] is not None for log in pair["after_candidates"]
+                   if log["sender"] == pair["credit"]["recipient"] and log["recipient"] == forward_to
+                   and (log["tx"], log["log_index"]) != (pair["credit"]["tx"], pair["credit"]["log_index"])})
+
+
+def burner_credits_from_forward(forward_to, pin_path=None, onward=()):
+    """Substantive USDC credits to the burning wallet in the pinned same-wallet control, by sender.
+
+    `blocks_to_nearest_onward` is, per credit, the signed block distance to the nearest onward transfer in
+    `onward` (positive when the onward transfer is later)."""
     pin = json.loads((pin_path or delayed.PIN).read_text())
     credits = {}
     for burn in pin["burns"]:
@@ -63,6 +73,8 @@ def burner_credits_from_forward(forward_to, pin_path=None):
         "from_forward_address": sum(credit["sender"] == forward_to for credit in rows),
         "senders": sorted({credit["sender"] for credit in rows}),
         "usdc": [str(Decimal(credit["usdc_raw"]).scaleb(-6).quantize(Decimal("0.01"))) for credit in rows],
+        "blocks_to_nearest_onward": [min((block - credit["block"] for block in onward), key=abs, default=None)
+                                     for credit in rows],
     }
 
 
@@ -88,7 +100,7 @@ def summarize(report, control_path=None):
             Decimal(sum(row["unrelated"] for row in rows)) / len(rows), 3)) if rows else None,
         "collided_burns": [{k: row[k] for k in ("burn_block", "gross_usdc", "unrelated")} for row in collided],
         "amount_only_unique_burns": standalone["amount_only_unique"],
-        "same_wallet_control": burner_credits_from_forward(forward_to, control_path),
+        "same_wallet_control": burner_credits_from_forward(forward_to, control_path, onward_blocks(report["pairs"], forward_to)),
     }
 
 

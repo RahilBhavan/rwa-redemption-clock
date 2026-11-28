@@ -2,9 +2,15 @@
 
 Text drafts for Rahil’s editorial review. The links identify the exact public evidence section for each claim.
 
-## Two routes, two clocks
+## Instant route
 
-Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns in a 7.5-day Ethereum window. One wallet made all 24 regular-route burns in that window. Each was followed by an exact-value USDC transfer to another wallet 3–43 minutes later (median 3.6 minutes). The link is inferred from amount, timing and one recurring payee. For 20 of the 24 burns no unrelated transfer of that amount appears in the window. For four burns whose amounts collide it does (57 such transfers), so those links rest on the payee, not the amount.
+Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns in a 7.5-day Ethereum window. Most were routed through intermediaries such as Frax and Midas.
+
+[Burn counts and intermediaries](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#burn-counts-and-shares-by-window)
+
+## Regular route
+
+One wallet made all 24 regular-route burns in that window. Each was followed by an exact-value USDC transfer to another wallet 3–43 minutes later (median 3.6 minutes). The link is inferred from amount, timing and one recurring payee, with no source naming the wallets.
 
 [Pairing, denominators and timestamps](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#later-usdc-credits)
 

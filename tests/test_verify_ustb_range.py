@@ -60,3 +60,32 @@ class UstbRangeTest(unittest.TestCase):
         logs[0]["blockHash"] = "0x" + "00" * 32
         with self.assertRaisesRegex(ValueError, "invalid burn provenance"):
             audit.summarize(logs, fixture["receipts"], *audit.WINDOWS["neutral"])
+
+    def test_failed_or_removed_burn_provenance_fails(self):
+        fixture = audit.inputs("neutral")
+        bounds = audit.WINDOWS["neutral"]
+        logs = copy.deepcopy(fixture["logs"])
+        logs[0]["removed"] = True
+        with self.assertRaisesRegex(ValueError, "invalid burn provenance"):
+            audit.summarize(logs, fixture["receipts"], *bounds)
+        receipts = copy.deepcopy(fixture["receipts"])
+        receipts[fixture["logs"][0]["transactionHash"]]["status"] = 0
+        with self.assertRaisesRegex(ValueError, "invalid burn provenance"):
+            audit.summarize(fixture["logs"], receipts, *bounds)
+
+    def test_wrong_chain_id_is_rejected(self):
+        with patch.object(audit, "rpc", return_value="0x5") as read:
+            with self.assertRaisesRegex(ValueError, "expected Ethereum mainnet"):
+                audit.burn_logs(audit.PROVIDERS[0], 1, 2)
+            with self.assertRaisesRegex(ValueError, "expected Ethereum mainnet"):
+                audit.read_receipts([])
+        self.assertEqual(read.call_count, 2)
+
+    def test_range_past_the_finalized_head_is_rejected_live(self):
+        first, last = audit.WINDOWS["selected"]
+        for head, message in ((last - 1, "USTB range extends past finality"), (last, None)):
+            with self.subTest(head=head):
+                with patch.object(audit, "finalized_header", return_value={"number": head}), \
+                     patch.object(audit, "agreed_header", side_effect=ValueError("past the finality guard")):
+                    with self.assertRaisesRegex(ValueError, message or "past the finality guard"):
+                        audit.verify("selected", offline=False)

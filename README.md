@@ -40,7 +40,7 @@ python -m scripts.verify_redemption_study
 python -m scripts.amount_collisions
 ```
 
-All 96 tests pass (`python -m unittest discover -s tests`; 87 run and the 9 card tests skip when matplotlib is absent). `python -m scripts.amount_collisions` prints the collision numbers quoted above. `python scripts/mutation_probe.py` applies 27 one-line mutants to the guards and counting rules and reports whether the tests catch each. The card script is `python -m scripts.figure --check` (needs `requirements-figure.txt`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
+All 109 tests pass (`python -m unittest discover -s tests`; 98 run and the 11 card tests skip when matplotlib is absent). `python -m scripts.amount_collisions` prints the collision numbers quoted above. `python scripts/mutation_probe.py` applies 27 one-line mutants to the guards and counting rules and reports whether the tests catch each. The card script is `python -m scripts.figure --check` (needs `requirements-figure.txt`). See [Method](docs/METHOD.md#reproduce) for live comparisons, the historical replay, baseline and year-end capture. Start with the [separately runnable live checks](docs/METHOD.md#shared-burn-census-and-cross-wallet-search) to re-fetch the burn census, USDC evidence and contract sources.
 
 ## Repository layout
 
