@@ -1,5 +1,81 @@
 # Quality review
 
+## Round 4 · 71af420
+
+- Rubric version: 1
+- Reviewer: claude-opus-5-5. The builders were GPT-6.2 Sol and Astra, a different model family. This assessment was written fresh on this exact SHA. The round 3 attempts on `fd11b26` stopped at a provider rate limit before scoring.
+- Reviewed HEAD: `71af420c0dc9758b0c118231ba44052d89a4dab3` (equal to `origin/main`)
+- Reviewed at: 2026-11-28T19:21Z
+- Overall: **6/10**, up from 4. Answer, evidence, post kit and code tie for lowest.
+
+| Dimension | Score | One-line reason |
+| --- | ---: | --- |
+| Answer | 6 | The two-route answer is clear and the regular link is hedged as inferred. "15 of 15, 180–252 s" is a 15-burn subset of 24 standalone burns by the same wallet, and the title generalizes one redeemer to the regular route. |
+| Evidence | 6 | Every number reproduces. Lag claims omit the ±50-block search cap. "Repeated sender" is cited as evidence although the sender is a high-volume USDC minter. |
+| Reproducibility | 8 | 54 tests pass and the offline report is byte-identical (SHA-256 `42383c64…`). The README card has no generator or automated check. |
+| Usefulness | 7 | The stacked-fund routing (Midas, Frax) and a measured regular-route lag go beyond RWA.xyz and the issuer dashboards. The lag covers a single redeemer. |
+| Completeness | 7 | Round 2's screen design is fixed. The cohort was not extended to the full census, a cheap holdout (see below). Year-end capture is time-owned. |
+| Documentation | 8 | STATE, HANDOFF, DECISIONS and METHOD agree, and the gap-closure map is clear. |
+| Post kit | 6 | The drafts are honest and anchored. The card title is a label, it has no chart script or check, and Draft 1 and the card carry the window-specific range. |
+| Code | 6 | 7 of 15 mutants killed. The census bucket and source layer, which produces the 143/166 split, is untested. |
+
+### Round-4 verification
+
+- `python -m unittest discover -s tests`: **54 OK** on a fresh local clone.
+- `python -m scripts.verify_redemption_study`: exit 0. The report SHA-256 `42383c64…` matches HANDOFF.
+- The **143 of 166** split reproduces from `comparisons.week.USTB.sources`: Frax 106, Midas 21, `0x0000…78bd5` 14 and `0x5a68…4119` 2.
+- Spot checks: 166/210 burns and 27.108% of shares; 11/22, 5.329% and 7.622%; Midas 79.603%; lags 180–252 s with median 216; vault candidate 21,581,859.51 USDC at +18,384 s. All match.
+- Not rerun: the full live verifier, including the 1.1M-transfer vault scan. The capture timer and `data/` were not touched.
+
+### Red team: is the regular-route inference supported?
+
+The inference is supported, more strongly than the repository claims. The stated range is narrower than the data.
+
+**Holdout.** The census has 24 standalone `offchainRedeem` burns, all by `0x6435…09ce`. `REGULAR` starts at block 26,478,000, so 9 were never searched. The reviewer ran keyless dRPC reads for those 9: NAV from RedemptionIdle at the burn block, then USDC logs filtered to `0x55fe…44b8 → 0x101f…f1cc`.
+
+| Burn block | Gross USDC | Credit lag (blocks) |
+|---:|---:|---:|
+| 26,452,356 | 200,004.00 | 19 |
+| 26,452,484 | 100,000.00 | 19 |
+| 26,456,428 | 119,435.00 | 17 |
+| 26,456,754 | 101,270.00 | 16 |
+| 26,456,883 | 115,004.26 | 36 |
+| 26,457,898 | 285,646.72 | 45 |
+| 26,458,122 | 587,000.00 | 214 |
+| 26,458,445 | 71,597.50 | 15 |
+| 26,459,467 | 70,180.97 | 19 |
+
+All 9 burns pair exactly, so the census gives 24/24. The median stays at about 18 blocks (about 3.6 min), but the range is roughly 3 to 43 minutes. The 214-block credit is outside the verifier's ±50-block search, so the method cannot see lags beyond about 10 minutes. Many gross values are round USDC amounts, consistent with redemptions sized in dollars.
+
+**Hedging.** "Inferred from amount, sender and timing" and the unknowns list (ownership, entitlement, settlement, request-to-burn) are appropriate. Two corrections are needed:
+- `0x55fe` is an authorized USDC minter with heavy unrelated activity: multi-million burns to the zero address and repeated transfers to other wallets. Sender repetition adds little. The single recurring payee and the exact amounts carry the inference, and for the Midas candidate only the exact amount does.
+- The README title's "regular ones" should be "one regular-route redeemer".
+
+### Round 2 gaps at this HEAD
+
+| Round 2 gap | Status |
+|---|---|
+| Answer says regular payout timing unknown | **Closed.** The two-route answer leads |
+| Wrong candidate pairing, dust, Midas identification | **Closed.** The candidate is relabelled superseded, dust is split out, and the Midas vault and Frax coordinator are identified from registry and code |
+| Stacked-fund and regular-lag findings missing | **Closed** |
+| Recipient-restricted screen; OUSG denominator | Screen **closed**. OUSG is **partly** closed: the wider window has 1 burn, which is data-limited |
+| Draft 3 wrong credit; retired card in README | **Closed** |
+| STATE and HANDOFF stale | **Closed** |
+| Delayed-screen failure paths and band edges untested | **Closed** for band edges and fetch errors. The census layer is a new gap |
+| Year-end capture | Open, time-owned |
+
+### Path to 8+
+
+1. Extend the cohort to all 24 burns and widen or state the search cap.
+2. Restate the title, answer, card and Draft 1.
+3. Describe the minter sender honestly.
+4. Add a chart script with a check.
+5. Pin the census buckets and sources in tests.
+
+### Rahil's decisions (not scored)
+
+Approve the headline and replacement card after the fixes, and decide on posting (target before 2027-01-18).
+
 ## Round 2 · ab2314f
 
 - Rubric version: 1

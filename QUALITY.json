@@ -1,76 +1,109 @@
 {
   "rubric_version": 1,
-  "round": 2,
+  "round": 4,
   "reviewer": "claude-opus-5-5",
-  "reviewed_head": "ab2314f558515d011c34589456c8e5841bdb250d",
-  "reviewed_at": "2026-11-27T04:40:12Z",
+  "reviewed_head": "71af420c0dc9758b0c118231ba44052d89a4dab3",
+  "reviewed_at": "2026-11-28T19:21:41Z",
   "scores": {
-    "answer": 4,
-    "evidence": 5,
+    "answer": 6,
+    "evidence": 6,
     "reproducibility": 8,
-    "usefulness": 5,
-    "completeness": 6,
-    "documentation": 7,
-    "post_kit": 5,
-    "code": 7
+    "usefulness": 7,
+    "completeness": 7,
+    "documentation": 8,
+    "post_kit": 6,
+    "code": 6
   },
-  "overall": 4,
+  "overall": 6,
   "gaps": [
     {
       "dimension": "answer",
-      "issue": "The README, RESULTS, STATE and HANDOFF say payout timing 'remains unknown for all six regular-route burns'. Keyless public logs contradict this. Between blocks 26,478,000 and 26,503,983, every one of the 15 standalone offchainRedeem burns by 0x6435f5ec3c6184816b974811eaab539940dd09ce, including all six in the pinned windows, is followed by a USDC Transfer to a different wallet, 0x101f59e773a4f839443a7c91a3a0461e382ef1cc. Every one comes from the same sender, 0x55fe002aeff02f77364de339a1292923a15844b8. Each amount equals shares times the RedemptionIdle oracle price at the burn block to within $0.01 (for example 60,886.63 after block 26,501,128 and 50,599.19 after block 26,486,685). Each arrives 15-21 blocks later: 180-252 s, median 216 s, with BlockPI and dRPC timestamps agreeing. Over that range the destination received no other USDC credit above $1,000 (15 burns, 15 credits, one to one). The brief asks how long until stablecoin arrives, and the chain answers it for the regular route of this redeemer, about 3-4 minutes. The headline 5.3% also understates visibility. Adding these five standalone burns gives 7.6% of neutral-window shares (16 of 22 logs). The remaining 79.6% is one burn that is not an end-investor redemption (see the evidence gap).",
-      "fix": "Pin the 15 burn-credit pairs (two providers for logs, the oracle read and headers) in a new evidence file, with an offline test and a live verifier. Lead the README with a one-line answer covering both routes, e.g. 'Instant USTB redemptions pay in the burn transaction. Regular redemptions by the one standalone redeemer were followed 3-4 minutes later by an exact-value USDC credit to a separate wallet (15 of 15, attribution by amount pattern). The largest burn was a Midas vault treasury withdrawal with no visible payout.' Keep the attribution layer explicit: amount-and-timing pattern, sender unidentified by a primary source. Replace 'timing unknown for all six' everywhere.",
+      "issue": "The regular-route cohort is the round-2 reviewer's probe window, REGULAR = (26,478,000, end). The shared census contains 24 standalone offchainRedeem burns, all by 0x6435…09ce, but only the last 15 were searched. METHOD states this, but README and the title present '15 of 15' and '180–252 seconds' as the regular-route clock. A reviewer holdout (dRPC keyless reads, NAV from RedemptionIdle at each burn block, logs filtered to 0x55fe…44b8 → 0x101f…f1cc) found exact-value credits for all 9 unsearched burns (gross 200,004.00, 100,000.00, 119,435.00, 101,270.00, 115,004.26, 285,646.72, 587,000.00, 71,597.50 and 70,180.97 USDC). Their lags were 19, 19, 17, 16, 36, 45, 214, 15 and 19 blocks. The pattern therefore replicates out of sample (24/24), which strengthens the inference. The 24-burn median stays at about 18 blocks (about 3.6 min). But the range runs from about 3 minutes to about 43 minutes, not 180–252 s. The 587,000 USDC credit at 214 blocks lies outside the verifier's ±50-block search, so DISTANCE caps the observable lag at about 10 minutes by construction. The title also generalizes one redeemer to 'regular ones'.",
+      "fix": "Set REGULAR to the full census (WEEK[0]). Widen the after-side search, for example to 300 blocks, or state the cap beside every lag claim. Re-pin evidence/ustb-cross-wallet.json and update the expected pairs and tests. Restate the README title and answer as 'one regular-route redeemer: 24 of 24 burns paired, median ~3.6 min, range ~3–43 min'. Report the instant and regular rows on the same window.",
       "owner": "agent"
     },
     {
       "dimension": "evidence",
-      "issue": "Three interpretive facts available from keyless public data are missing or wrong. (1) The 'amount-screen candidate' (50,164.74 USDC from 0x0fc356…1034 seven hours after block 26,486,685) is the wrong pairing. The exact-value credit for that burn (50,599.19 from 0x55fe…44b8 to 0x101f…f1cc) arrived 17 blocks later. 0x0fc356 is a high-volume wallet (Blockscout: about 11.7k transactions) that also receives USDC minted from the zero address. (2) 8 of the 12 'distinct credits' are 0.0001-0.001 USDC address-poisoning dust from lookalike contracts. Blockscout names the implementation behind 0x774a36…8807 'Poisoner'. The table's 'Credits to burner' column counts them as credits. (3) The routed 'manager-designated intermediary' 0x569d7dcc…f0ec is a TransparentUpgradeableProxy whose verified implementation is Midas's RedemptionVaultWithUSTB. It imports MidasAccessControl and burns Midas mTBILL. The 1,911,241-share burn at block 26,491,715 (79.6% of the denominator) is an admin call withdrawToken(USTB, 1911241000000, withdrawTo=USTB token) on that vault. RESULTS calls its purpose unresolved. In the reviewer window, 83.3% of burned USTB by shares came from that one Midas vault (the withdrawal plus two routed instant redemptions). The other eight routed burns came via 0x19d7df1387e7722fccce2aab4b7ffc72e6592934, which is also unidentified. Through finalized block 26,503,983, the vault received no USDC besides 5,859.22 from RedemptionIdle routed payouts.",
-      "fix": "Remove or relabel the 7-hour 'candidate' as superseded by the exact-value pattern. Mark dust transfers (amount under 1 USDC, or explorer-flagged poisoner) and report substantive credits separately. Identify 0x569d as the Midas mTBILL RedemptionVaultWithUSTB, and identify the second routed intermediary 0x19d7…2934. Cite the verified source and a Midas registry or docs page (curl gets HTTP 403 from docs.midas.app, so use a browser view or the GitHub contract registry). Classify block 26,491,715 as a Midas vault treasury withdrawal into the USTB redemption address, decoded from calldata and the WithdrawToken event at log 771, and state that whether it is a redemption or a book-entry move is still unproven. Add the 'from' address to the bucket tables.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "usefulness",
-      "issue": "The repo now names three trackers (RWA.xyz, Superstate's dashboard, Ondo's dashboard). Its new number, 5.3% visible, is fragile: one Midas treasury operation dominates it, and the actual regular-route payout pattern was missed. A risk lead would cite the stacked-fund finding: most USTB burn value on a neutral day came from Midas's mTBILL redemption vault, whose mTBILL redemptions can draw on USTB's instant route, while its large treasury moves go through the regular route with no visible cash leg. They would also cite the measured regular-route lag of about 3.6 minutes. Neither is stated.",
-      "fix": "After the answer and evidence repairs, add a short 'what this shows' paragraph covering (a) instant route: same transaction, often reached through intermediary contracts such as Midas's mTBILL vault; (b) regular route: exact-value USDC to a separate wallet within 180-252 s for 15 of 15 burns by one redeemer; (c) unseen: one $21.6M Midas vault withdrawal and book-entry moves. Extend the denominator to a full week (for example blocks 26,450,000-26,503,983) with the existing two-provider verifier to show the pattern is not a one-day artefact.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "completeness",
-      "issue": "The later-credit screen searched only credits to the burning address, and it excluded the largest burn. Superstate's guide says the portal selects the payout destination, so the screen's own design ruled out the place the payout went. OUSG still has no neutral-window denominator (only the selected receipt and the 400-block backfill), so the visibility result covers one of the two matchable funds.",
-      "fix": "Extend verify_ustb_delayed to search exact-value USDC Transfers (shares x oracle price, plus or minus $0.02) to any recipient within N blocks of each standalone burn. Use per-block eth_getLogs on USDC without a recipient filter over burn+1..burn+50, then filter by amount. Report hit rate, lag distribution and sender/recipient sets. Run the same search for the Midas vault withdrawal over 7 days and report the null with bounds. Run the logger's OUSG burn classification over the same reviewer window and report OUSG counts and shares.",
+      "issue": "RESULTS treats 'repeated sender' as evidence for both the regular-route link and the Midas candidate. The report also flags sender_seen_in_cohort=true. 0x55fe…44b8 is an authorized USDC minter with heavy unrelated activity. In about 3,000 blocks after block 26,458,122, the reviewer saw multi-million-USDC burns to the zero address and many transfers to other wallets, including repeated 200,000 USDC transfers to 0x7f60…b752. Sender repetition therefore carries little linking weight. The inference rests on the exact amount, the timing and the single payee 0x101f…f1cc. For the Midas candidate it rests on the exact amount alone, sent to an otherwise unrelated wallet.",
+      "fix": "In RESULTS and README, describe 0x55fe as a high-volume authorized USDC minter address, likely a mint/redeem operations wallet, without assigning an owner. Drop 'repeated sender' as supporting evidence for the Midas candidate. Rest the regular-route inference on amount, timing and the single recurring payee, and quantify the chance of a random ±0.02 USDC hit per burn from the scanned transfer counts.",
       "owner": "agent"
     },
     {
       "dimension": "post_kit",
-      "issue": "Each draft now makes a single point and links to an exact anchor, and none needs a card (text only). But draft 3 ('A credit needs a link') features the wrong credit: the exact-value credit for that burn reached a different wallet 17 blocks after it. Draft 1's 'Burn records alone leave the rest unresolved' is now false for the standalone bucket, and the 79.6% burn has an identifiable source. The README still embeds the retired '4 of 7 receipts' card under the headline. That is the selected-sample impression round one asked to remove, and DECISIONS says it was retired.",
-      "fix": "Rewrite drafts from the repaired findings: (1) 'Instant USTB redemptions paid in the burn transaction. Regular ones paid about 3.6 minutes later, to a different wallet.' (2) 'One Midas vault withdrawal was 80% of USTB burned on Nov 24-25. No cash leg is visible onchain.' (3) A caution post on address-poisoning dust and lookalike credits. Keep the BUIDL cutoff draft. Remove receipt-matches.png from the README or replace it with a card of 20 words or fewer for the repaired answer, passing tufte/dataviz checks. Rahil approves the design.",
-      "owner": "agent"
-    },
-    {
-      "dimension": "documentation",
-      "issue": "STATE says 'Next action for Astra: verify and publish the local round-one repair', but ab2314f is already origin/main. HANDOFF says the evidence anchors 'apply after Astra publishes the repair'. DECISIONS says the selected-receipt figure was retired from the README, but the README still embeds it directly under the headline. Otherwise the docs agree with each other and with the code. README prerequisites and issuer hashes were added.",
-      "fix": "Update STATE's next action (repair the round-two gaps), drop the 'after Astra publishes' clause in HANDOFF, and either remove the README image or correct the DECISIONS bullet. Rewrite the README, RESULTS later-credit section, STATE and HANDOFF together after the answer repair.",
+      "issue": "evidence/burn-to-usdc.png titles itself 'USTB burn to USDC', a label rather than the point. No script in the repository regenerates it and no automated chart check exists. DECISIONS records a manual self-check only. Its 180–252 s axis and '15 inferred pairs' will be wrong once the 24-burn cohort is used. Draft 1 ('15 of 15 … 3–4 minutes later') carries the same window-specific claim.",
+      "fix": "Add a figure script with a --check mode (data from the verifier report, word count, contrast, geometry) and rebuild the card from the 24-burn result. Use a title that states the point, for example 'Regular-route USDC arrived minutes after the burn'. Choose an axis that shows the tail, such as a log or broken scale. Update Draft 1's numbers and keep the 'one redeemer' qualifier.",
       "owner": "agent"
     },
     {
       "dimension": "code",
-      "issue": "verify_ustb_delayed has two tests, both against the pin. Nothing exercises its live failure paths (credit provider disagreement, an unusable NAV read, a credit after the cutoff), and nothing tests the 1% band boundaries. kill_test.fetch_json surfaces a curl failure without the URL, and there is no retry. In this review, one live kill-test run failed on a transient HTTP 500 and the diagnostic did not identify the endpoint. The recipient-restricted design of the screen caused the main miss.",
-      "fix": "Add mutation tests for collect(): providers disagree, an unusable NAV, a credit at or after the cutoff, and a same-block credit before the burn index. Add band-edge tests at plus and minus 1%. Include the URL and method in kill_test fetch errors (as redemption_logger.rpc already does) and allow one bounded retry on 5xx for reads. Add the recipient-agnostic exact-value search with its own offline fixture and tests.",
+      "issue": "Reviewer mutation probe: 15 single-line mutants, 7 killed. Eight survived. (1) share_source attribution (source = row['from']), which collapses the README's '143 of 166 routed (106 Frax, 21 Midas, 16 other)' split. (2) The Midas-withdrawal selector check in bucket_sources. (3) instant_or_pattern_percent dropping pattern shares (the README and RESULTS 7.622%). (4) Removing the burner from eligible() payees. (5) Corridor tie rule > changed to >=. (6) Treating same-block transfers as 'after'. (7) Removing the net-payout ≤ gross guard in kill_test. (8) The dust boundary < changed to <=. The offline CLI test asserts the standalone and Midas fields but not the census buckets or sources. The full report reproduces byte for byte (SHA-256 42383c64…), but no test compares it.",
+      "fix": "In test_cli_reproduces_offline_with_no_network, assert the routed split by share_source, the bucket counts per window, and the percentages, or compare the whole report against a pinned hash. Add unit cases for the burner-as-payee exclusion, a tied corridor, a same-block hit, payout > gross and a 1.000000 USDC credit.",
       "owner": "agent"
     },
     {
       "dimension": "completeness",
-      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The approved hourly timer is installed and guarded. Registry and deployment checks and the January 8 catch-up stay manual.",
-      "fix": "After 2026-12-01 00:00 UTC finalizes, confirm the baseline database. At 2027-01-08 01:15 UTC, run the catch-up scans in docs/METHOD.md#manual-year-end-capture until both exports show coverage.complete: true, run the registry and deployment checks, and report coverage, gaps and burn buckets. Not scored against the project.",
+      "issue": "The November 30 UTC baseline and the December 1, 2026 to January 7, 2027 capture are in the future. The seven-day Midas vault follow-up becomes observable after 2026-12-02 10:51:47 UTC.",
+      "fix": "Run the documented baseline, the --seven-day-vault check and the January 8 catch-up after finality, then report coverage.",
       "owner": "time"
+    },
+    {
+      "dimension": "post_kit",
+      "issue": "The headline framing, the replacement card design and any posting are owner decisions.",
+      "fix": "Rahil approves the reframed headline and card after the agent fixes above, and decides whether and when to post (target before 2027-01-18).",
+      "owner": "rahil"
     }
   ],
   "rahil_decisions": [
-    "After the agent pins the regular-route pattern and the Midas identification, approve the reframed headline and decide whether and when to post the drafts (target before 2027-01-18).",
-    "Approve any card or chart design that replaces the retired receipt figure."
+    "After the agent extends the regular-route cohort to all 24 burns and rebuilds the card, approve the headline and decide whether and when to post the drafts (target before 2027-01-18).",
+    "Approve the replacement burn-to-USDC card design."
   ],
   "history": [
-    {"round": 1, "overall": 5, "head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0"},
-    {"round": 2, "overall": 4, "head": "ab2314f558515d011c34589456c8e5841bdb250d"}
-  ]
+    {
+      "round": 1,
+      "overall": 5,
+      "head": "5fa1400d4b3aa910327a557f7ad51ec53203e3e0"
+    },
+    {
+      "round": 2,
+      "overall": 4,
+      "head": "ab2314f558515d011c34589456c8e5841bdb250d",
+      "scores": {
+        "answer": 4,
+        "evidence": 5,
+        "reproducibility": 8,
+        "usefulness": 5,
+        "completeness": 6,
+        "documentation": 7,
+        "post_kit": 5,
+        "code": 7
+      },
+      "reviewed_at": "2026-11-27T04:40:12Z"
+    },
+    {
+      "round": 4,
+      "overall": 6,
+      "head": "71af420c0dc9758b0c118231ba44052d89a4dab3",
+      "scores": {
+        "answer": 6,
+        "evidence": 6,
+        "reproducibility": 8,
+        "usefulness": 7,
+        "completeness": 7,
+        "documentation": 8,
+        "post_kit": 6,
+        "code": 6
+      },
+      "reviewed_at": "2026-11-28T19:21:41Z"
+    }
+  ],
+  "verification": {
+    "tests": "54 tests OK (fresh local clone of 71af420, Python stdlib)",
+    "offline_report": "python -m scripts.verify_redemption_study exit 0; report SHA-256 42383c6455a7008b34f5c31e48058f997abd5436962a8c0a630bd5e0ca86c4d3 matches HANDOFF",
+    "routed_split": "jq over comparisons.week.USTB.sources gives Frax 106, Midas 21, 0x0000…78bd5 14 and 0x5a68…4119 2 = 143 of 166 matched. Reproduces",
+    "number_check": "week 166/210 burns, 27.108% of shares; reviewer window 11/22, 5.329%, 7.622% with pattern; Midas 1,911,241/2,400,975.616970 = 79.603%; lags 180–252 s, median 216; vault hit 21,581,859.51 USDC at +18,384 s. All match",
+    "holdout": "Keyless dRPC reads for the 9 standalone burns before block 26,478,000: all 9 have exact-value 0x55fe→0x101f credits, at 15–45 blocks for 8 and 214 blocks for the 587,000 USDC burn",
+    "mutation_probe": "15 mutants, 7 killed (see code gap). All reverted; both trees clean. The live-mode full verifier (1.1M-transfer vault scan) was not rerun",
+    "timer": "rwa-redemption-clock.timer and data/ untouched"
+  },
+  "note": "Round 3 attempts on fd11b26 ended at a provider rate limit before scoring (commit fe93d0b); this round-4 review scores 71af420."
 }
