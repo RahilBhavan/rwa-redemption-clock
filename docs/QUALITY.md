@@ -1,5 +1,56 @@
 # Quality review
 
+## Round 7 (final) · 9cb61a7
+
+- Rubric version: 1
+- Reviewer: claude-opus-5-5. The builders were GPT-6.2 Sol and Astra, a different model family.
+- Reviewed HEAD: `9cb61a7f744c5113eba8db5ae06acb4424dd6d44` (equal to `origin/main`)
+- Reviewed at: 2026-11-28T23:51Z. This is the last round of the review loop.
+- Overall: **7/10**, unchanged. Code is lowest. Evidence, documentation and post kit rose.
+
+| Dimension | Score | One-line reason |
+| --- | ---: | --- |
+| Answer | 8 | Clear and correctly hedged in the body. The title says "one redeemer's USDC arrived", stating an inferred link as fact, and the answer paragraph is about 200 words. |
+| Evidence | 9 | The chain is now stated as linked addresses, with block distances printed from the pin. Layers are kept apart. |
+| Reproducibility | 10 | Offline report SHA `51fea4e9…` matches, the range replay and kill test pass, and the card hash matches. |
+| Usefulness | 8 | No named prior art for measured burn-to-credit lag by route. One redeemer and one week; stress windows are time-owned. |
+| Completeness | 9 | The study is delivered. Baseline, year-end window and vault follow-up are time-owned. |
+| Documentation | 9 | Stale items fixed. Nit: `amount_only_unique_burns: 4` is printed undefined next to the README's "20 of 24". |
+| Post kit | 9 | Draft 1 split; each post carries one claim and at most three numbers; links and card check pass. Headline approval is Rahil's. |
+| Code | 7 | Every round-6 survivor now has a test (41/41), but fresh mutants killed 7 of 13: the logger's reorg and continuity guards are untested. |
+
+### Independent rerun
+
+- `python -m unittest discover -s tests` (uv venv Python 3.14, figure requirements, venv interpreter path): **109 tests OK**.
+- `python -m scripts.verify_redemption_study` offline: SHA-256 `51fea4e9…`, equal to the pin. `verify_ustb_range --window all --offline` exits 0. `kill_test` passes on 2 funds.
+- `python -m scripts.amount_collisions`: placebo 4/96; 99 in-band = 24 credits + 18 onward + 57 unrelated; 20 clean, 4 collided (33, 2, 10, 12); burner credits 4/4 from `0x0fc356…1034`; nearest onward transfers 253, −1,374, −92 and 322 blocks, as RESULTS states.
+- `python -m scripts.figure --check`: passes; PNG hash `b87bb5df…`.
+- `scripts/mutation_probe.py`: 41/41 killed.
+- Spot checks: median 216 s; range 180–2,568 s; 21 lags ≤ 252 s; 166 = 143 + 23 of 210; 27.108% from raw shares; Midas 79.603%.
+- `data/` and the hourly timer were not touched.
+
+### Round-6 gaps
+
+| Gap | Status |
+| --- | --- |
+| Code: receipt status, removed logs, chain ID, finality, card guards untested | **Closed** for those guards. New survivors found one layer over (below) |
+| Documentation: stale HANDOFF/ROADMAP; chain read as a funds trace | **Closed** |
+| Post kit: Draft 1 nine numbers | **Closed** |
+| Time / Rahil items | Open, not scored |
+
+### Fresh mutants (14, all reverted)
+
+Killed: after-burn `>`→`>=`, search window `<= ahead`→`<`, mint-sender exclusion in `eligible`, corridor tie-break, delayed NAV usability bound, card median label precision, collisions clean-burn count. Survived: the credit block-hash check in `verify_redemption_study`; the logger `zero_to_zero` classification (a zero-to-zero log would be stored as a burn); the logger "finalized header changed", receipt log order and "chunk does not extend checkpoint" guards; the `verify_ustb_delayed` cutoff finality guard. Equivalent on the data: `amount_only_unique == 1`→`<= 1`.
+
+### What remains (loop closed)
+
+Agent, if commissioned later:
+1. **Code.** Fixture tests for the six survivors above, added to the probe.
+2. **Answer.** Offer an inference-safe title variant ("An exact-value USDC transfer followed each regular-route burn by 3–43 minutes") and shorten the answer paragraph.
+3. **Docs nit.** Define or rename `amount_only_unique_burns`.
+
+Rahil: approve the headline (or the variant) and the card; decide on posting before 2027-01-18; decide on a quarter-end capture. Time: the November 30 baseline, the December 1 to January 7 window and the vault follow-up after December 2.
+
 ## Round 6 · 7ecc415
 
 - Rubric version: 1
