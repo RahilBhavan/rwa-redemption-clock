@@ -74,3 +74,7 @@ Issuer and regulator material was checked on November 26–27, 2026. The correct
 Project code is licensed under [MIT](LICENSE). Third-party filings, documents and data retain their own terms.
 
 Part of [Rahil Bhavan's projects](https://github.com/RahilBhavan).
+
+## Roadmap
+
+Where this study goes next and what each step needs: [ROADMAP.md](ROADMAP.md).
