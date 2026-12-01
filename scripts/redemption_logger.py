@@ -9,13 +9,14 @@ import re
 import sqlite3
 
 from scripts.kill_test import (
-    DRPC, OFFCHAIN_REDEEM, OUSG, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
+    OFFCHAIN_REDEEM, OUSG, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
     project_receipt, require, rpc, words,
 )
 
 
 BLOCKPI = "https://ethereum.public.blockpi.network/v1/rpc/public"
-PROVIDERS = (DRPC, BLOCKPI)
+PUBLICNODE = "https://ethereum-rpc.publicnode.com"
+PROVIDERS = (PUBLICNODE, BLOCKPI)
 FUNDS = {OUSG: "OUSG", USTB: "USTB"}
 ZERO_TOPIC = indexed(ZERO)
 FILTERS = {"mint": [TRANSFER, ZERO_TOPIC], "burn": [TRANSFER, None, ZERO_TOPIC]}
