@@ -10,6 +10,8 @@ Instant USTB redemptions paid USDC inside the burn transaction: 166 of 210 burns
 
 ## Regular route
 
+*Title options for Rahil's approval:* current card/README framing ("One redeemer's USDC arrived 3–43 min after the burn") vs. inference-safe variant ("An exact-value USDC transfer followed each regular-route burn by 3–43 minutes (one redeemer, link inferred)").
+
 One wallet made all 24 regular-route burns in that window. Each was followed by an exact-value USDC transfer to another wallet 3–43 minutes later (median 3.6 minutes). The link is inferred from amount, timing and one recurring payee, with no source naming the wallets.
 
 [Pairing, denominators and timestamps](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/RESULTS.md#later-usdc-credits)

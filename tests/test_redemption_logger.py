@@ -311,6 +311,52 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(report["funds"]["USTB"]["burn_buckets"],
                          {"matched_routed": 1, "standalone_offchain_redeem": 1})
 
+    def test_zero_to_zero_transfer_not_classified_as_burn(self):
+        zero_log = {
+            "index": 0, "address": OUSG,
+            "topics": [TRANSFER, indexed(ZERO), indexed(ZERO)],
+            "data": f"0x{0:064x}",
+        }
+        event = logger.supply_event(zero_log)
+        self.assertEqual(event["kind"], "zero_to_zero")
+        receipt = copy.deepcopy(CASES["ousg"]["receipt"])
+        receipt.update(block=4, block_hash=hash_for(4), hash=hash_for(404), logs=[zero_log])
+        self.chain.receipts[receipt["hash"]] = receipt
+        logger.bind_window(self.db, BLOCKS)
+        logger.scan(self.db, BLOCKS, 7, 1)
+        counts = logger.report(self.db)["funds"]["OUSG"]
+        self.assertEqual((counts["zero_to_zero"], counts["burns"], counts["mints"]), (1, 1, 1))
+
+    def test_finalized_header_changed_rejected(self):
+        base_call = self.chain
+
+        def diverging_finalized(url, method, *args):
+            result = base_call(url, method, *args)
+            if method == "eth_getBlockByNumber" and args[0] == "finalized" and url == logger.PROVIDERS[1]:
+                return {**result, "hash": "0x" + "ee" * 32}
+            return result
+
+        with patch.object(logger, "rpc", side_effect=diverging_finalized):
+            with self.assertRaisesRegex(ValueError, "finalized header changed"):
+                logger.finalized_header()
+
+    def test_receipt_with_out_of_order_or_duplicate_log_indices_rejected(self):
+        receipt = copy.deepcopy(CASES["ustb-offchain"]["receipt"])
+        receipt.update(block=6, block_hash=hash_for(6))
+        block = {"number": 6, "hash": hash_for(6), "timestamp": 100 + 12 * 6}
+        for label, bad_logs in (
+            ("out_of_order", list(reversed(receipt["logs"]))),
+            ("duplicate", [receipt["logs"][0], copy.deepcopy(receipt["logs"][0])]),
+        ):
+            with self.subTest(label=label):
+                self.chain.receipts[receipt["hash"]] = {**receipt, "logs": bad_logs}
+                with self.assertRaisesRegex(ValueError, "invalid receipt log order"):
+                    logger.read_receipt(receipt["hash"], block)
+
+    def test_collect_rejects_chunk_not_extending_checkpoint(self):
+        with self.assertRaisesRegex(ValueError, "chunk does not extend checkpoint"):
+            logger.collect(2, 2, {"hash": "0x" + "ff" * 32})
+
 
 if __name__ == "__main__":
     unittest.main()
