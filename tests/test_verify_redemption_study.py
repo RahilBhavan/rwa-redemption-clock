@@ -149,3 +149,14 @@ class StudyTest(unittest.TestCase):
         receipt = self.bundle["burns"]["receipts"][vault["hash"]]
         with self.assertRaisesRegex(ValueError, "WithdrawToken event missing"):
             study.withdrawal(vault, {**receipt, "logs": receipt["logs"][:-1]})
+
+    def test_credit_block_hash_mismatch_rejected(self):
+        search = self.bundle["search"]
+        _, _, targets, _ = study.context(self.bundle["burns"])
+        hits = [log for row in search["regular_scan"] for log in row["hits"]]
+        first_credit = study.pair_rows(targets, search["nav"], hits, search["headers"])[0]["credit"]
+        corrupted = [{**log, "block_hash": "0x" + "00" * 32}
+                     if (log["tx"], log["log_index"]) == (first_credit["tx"], first_credit["log_index"])
+                     else log for log in hits]
+        with self.assertRaisesRegex(ValueError, "credit differs from agreed header"):
+            study.pair_rows(targets, search["nav"], corrupted, search["headers"])

@@ -15,8 +15,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-F, K, L, V, A, R = ("scripts/figure.py", "scripts/kill_test.py", "scripts/redemption_logger.py",
-                    "scripts/verify_redemption_study.py", "scripts/amount_collisions.py", "scripts/verify_ustb_range.py")
+F, K, L, V, A, R, D = ("scripts/figure.py", "scripts/kill_test.py", "scripts/redemption_logger.py",
+                       "scripts/verify_redemption_study.py", "scripts/amount_collisions.py",
+                       "scripts/verify_ustb_range.py", "scripts/verify_ustb_delayed.py")
 # (name, file, old text, new text, group)
 MUTANTS = [
  ("card word limit 20 to 25", F, "WORD_LIMIT = 20", "WORD_LIMIT = 25", "r5"),
@@ -72,6 +73,24 @@ MUTANTS = [
  ("card axis min < to <=", F, "min(minutes) < X_MIN", "min(minutes) <= X_MIN", "r6"),
  ("collisions: mean rounding 1 to 2 places", A, "/ len(collided), 1)", "/ len(collided), 2)", "r6"),
  ("collisions: forward pick most to least common", A, "forwards.most_common(1)[0][0]", "forwards.most_common()[-1][0]", "r6"),
+ # round-seven survivors
+ ("study credit header hash check dropped", V, 'header["number"] == credit["block"] and header["hash"] == credit["block_hash"]',
+  'header["number"] == credit["block"]', "r7"),
+ ("logger zero_to_zero classification removed", L,
+  'kind = "zero_to_zero" if sender == recipient else ("mint" if sender == ZERO else "burn")',
+  'kind = "mint" if sender == ZERO else "burn"', "r7"),
+ ("logger finalized header changed guard removed", L,
+  'require(all(tip["number"] != common or tip == block for tip in tips), "finalized header changed")',
+  'require(True, "finalized header changed")', "r7"),
+ ("logger receipt log order check removed", L,
+  'require(indices and indices == sorted(set(indices)) and indices[0] >= 0, "invalid receipt log order")',
+  'require(indices and indices[0] >= 0, "invalid receipt log order")', "r7"),
+ ("logger chunk extends checkpoint guard removed", L,
+  'require(start["parent_hash"] == anchor["hash"], "chunk does not extend checkpoint")',
+  'require(True, "chunk does not extend checkpoint")', "r7"),
+ ("delayed cutoff finality guard removed", D,
+  'require(tip["timestamp"] >= CUTOFF, "delayed search cutoff has not finalized")',
+  'require(True, "delayed search cutoff has not finalized")', "r7"),
 ]
 
 
@@ -90,7 +109,7 @@ def main(repo=ROOT):
             run = subprocess.run([sys.executable, "-W", "ignore", "-m", "unittest", "discover", "-s", "tests"],
                                  cwd=work, capture_output=True, text=True)
             results.append((name, group, "killed" if run.returncode else "SURVIVED"))
-    for group in ("r5", "x", "r6"):
+    for group in ("r5", "x", "r6", "r7"):
         rows = [r for r in results if r[1] == group]
         print(f"group {group}: killed {sum(r[2] == 'killed' for r in rows)}/{len(rows)}")
     for name, group, status in results:
