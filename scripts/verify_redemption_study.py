@@ -15,7 +15,7 @@ from scripts.kill_test import (
     USDC, USTB, ZERO, LogRangeLimit, RetryableRead, address, digest, fetch_json, indexed, project_receipt, require, rpc,
     words,
 )
-from scripts.redemption_logger import PROVIDERS, agreed_header, checked_hex, finalized_header, first_at_or_after, header
+from scripts.redemption_logger import BLOCKPI, PROVIDERS, agreed_header, checked_hex, finalized_header, first_at_or_after, header
 from scripts.verify_ustb_delayed import NAV_SCALE, merged, parse_nav, transfer_chunk, validate_candidate
 from scripts.verify_ustb_range import WINDOWS, agreed_burn_logs, read_receipts, pin, summarize, totals
 
@@ -31,7 +31,7 @@ FRXUSD = "0xcacd6fd266af91b8aed52accc382b4e165586e29"
 MIDAS_BLOCK = 26491715
 VAULT_HORIZON_SECONDS = 7 * 86400
 WITHDRAW = "0x9ca7c1e047552a8048d924a5a8d3c150eb861086a72a9100e5f19d1176c1b746"
-LOG_PROVIDERS = PROVIDERS  # dRPC and BlockPI
+LOG_PROVIDERS = PROVIDERS
 ARCHIVE_PROVIDERS = (DRPC, "https://eth-pokt.nodies.app")
 BAND = 20_000  # ±0.02 USDC
 BEFORE = 50   # ordering control: in-band transfers up to this many blocks before a burn
@@ -195,7 +195,7 @@ def agreed_transfers(first, last, recipient=None, sender=None):
 
     try:
         left = [log for low, high in chunked([(first, last)], 100) for log in query(DRPC, low, high)]
-        right = query(LOG_PROVIDERS[1], first, last)
+        right = query(BLOCKPI, first, last)
     except ValueError as error:
         raise ValueError(f"USDC blocks {first}–{last}: {error}") from None
     require(left == right, f"USDC providers disagree in {first}–{last}")

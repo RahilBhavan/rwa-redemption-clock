@@ -68,14 +68,17 @@ class StudyTest(unittest.TestCase):
 
         def read(url, start, stop, recipient):
             requests.append((url, start, stop, recipient))
-            if url == study.LOG_PROVIDERS[0] and start != stop:
+            if url == study.DRPC and start != stop:
                 raise LogRangeLimit("query exceeded cap")
             return [{"block": number} for number in range(start, stop + 1)]
 
         with patch.object(study, "transfer_chunk", side_effect=read):
             self.assertEqual(study.agreed_transfers(10, 11), [{"block": 10}, {"block": 11}])
-        self.assertEqual(len(requests), 4)
-        self.assertTrue(all(request[3] is None for request in requests))
+        self.assertNotEqual(study.DRPC, study.BLOCKPI)
+        self.assertEqual(requests, [
+            (study.DRPC, 10, 11, None), (study.DRPC, 10, 10, None),
+            (study.DRPC, 11, 11, None), (study.BLOCKPI, 10, 11, None),
+        ])
 
     def test_provider_disagreement_and_unsplittable_range_fail_closed(self):
         with patch.object(study, "transfer_chunk", side_effect=[[], [{"block": 10}]]):
