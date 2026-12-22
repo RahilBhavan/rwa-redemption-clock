@@ -278,9 +278,9 @@ def commit_chunk(db, chunk, expected):
         ))
 
 
-def scan(db, window, chunk_size, max_chunks):
+def scan(db, window, chunk_size, max_chunks, providers=None):
     anchor = checkpoint(db)
-    providers = PROVIDERS if "from_block" in window else DATE_PROVIDERS
+    providers = providers or (PROVIDERS if "from_block" in window else DATE_PROVIDERS)
     tip = finalized_header(providers)
     if anchor is not None:
         require(anchor["number"] <= tip["number"] and agreed_header(anchor["number"], providers) == anchor,

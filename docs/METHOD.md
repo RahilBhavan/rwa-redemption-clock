@@ -169,6 +169,16 @@ jq -e -s 'length == 2 and all(.[]; .coverage.complete == true)' \
 
 Publish actual covered intervals and counts if coverage remains partial.
 
+### Closing a capture gap
+
+PublicNode serves range logs only for recent blocks. On December 22, 2026 it refused blocks roughly a day old with HTTP 403, so a timer that misses about a day cannot catch up by itself. Backfill the same database from dRPC and Nodies, then let the normal scan continue.
+
+```sh
+python -m scripts.backfill_gap --db data/year-end-2026-v2.sqlite3 --seconds 1700
+```
+
+The command reuses the logger's scan, so both readers must still agree on finality, headers and logs, and each chunk must extend the stored checkpoint. dRPC supplies receipts. Nodies reads are at least 0.4 seconds apart. Rate limits and timeouts are retried up to five times; any other error stops the run with earlier chunks kept. Exit code 3 means the time budget ended before finality, so run it again. If the timer commits a chunk at the same moment, one of the two stops with "checkpoint advanced"; rerun it. An earlier script using the same two readers and the same scan closed the December gap on December 22. This command was then tested on a copy cut back to December 10: it refilled 400 blocks (26,596,156–26,596,555) and their stored supply transactions matched the original capture. It has not yet been needed on the live database.
+
 ### Manual deployment checks
 
 At manual capture and catch-up checkpoints, compare the active Ethereum entries for both tokens and managers against the [registry commands](SOURCES.md#individual-source-checks). Inspect new entries and deprecation notices. Save dated outputs with the capture. Check code and proxy slots at the finalized head and before reporting at the first and last covered blocks. Repeat at suspected changes and receipt blocks under review.
