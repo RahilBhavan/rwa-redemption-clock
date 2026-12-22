@@ -68,14 +68,28 @@ class StudyTest(unittest.TestCase):
 
         def read(url, start, stop, recipient):
             requests.append((url, start, stop, recipient))
-            if url == study.LOG_PROVIDERS[0] and start != stop:
+            if url == study.DRPC and start != stop:
                 raise LogRangeLimit("query exceeded cap")
             return [{"block": number} for number in range(start, stop + 1)]
 
         with patch.object(study, "transfer_chunk", side_effect=read):
             self.assertEqual(study.agreed_transfers(10, 11), [{"block": 10}, {"block": 11}])
-        self.assertEqual(len(requests), 4)
-        self.assertTrue(all(request[3] is None for request in requests))
+        self.assertNotEqual(study.DRPC, study.BLOCKPI)
+        self.assertEqual(requests, [
+            (study.DRPC, 10, 11, None), (study.DRPC, 10, 10, None),
+            (study.DRPC, 11, 11, None), (study.BLOCKPI, 10, 11, None),
+        ])
+
+    def test_archive_log_source_replaces_blockpi_only(self):
+        with patch.object(study, "SECOND_LOG_SOURCE", study.NODIES), patch.object(
+            study, "transfer_chunk", return_value=[]
+        ) as fetch:
+            study.agreed_transfers(10, 11)
+            study.agreed_transfers(1, 101)
+        self.assertEqual([call.args[:3] for call in fetch.call_args_list], [
+            (study.DRPC, 10, 11), (study.NODIES, 10, 11), (study.DRPC, 1, 100), (study.DRPC, 101, 101),
+            (study.NODIES, 1, 50), (study.NODIES, 51, 100), (study.NODIES, 101, 101),
+        ])
 
     def test_provider_disagreement_and_unsplittable_range_fail_closed(self):
         with patch.object(study, "transfer_chunk", side_effect=[[], [{"block": 10}]]):

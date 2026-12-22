@@ -9,7 +9,7 @@ from functools import lru_cache
 import json
 
 from scripts.kill_test import (
-    DRPC, EVIDENCE, PUBLICNODE, REDEMPTION_IDLE, TRANSFER, USDC, address, indexed, project_receipt, require, words,
+    DRPC, EVIDENCE, REDEMPTION_IDLE, TRANSFER, USDC, address, indexed, project_receipt, require, words,
 )
 from scripts.redemption_logger import (
     BLOCKPI, agreed_header, checked_hex, finalized_header, first_at_or_after, rpc,
@@ -174,9 +174,9 @@ def candidate_receipts(rows):
         txid = credit["tx"]
         if txid not in receipts:
             receipts[txid] = project_receipt(
-                rpc(PUBLICNODE, "eth_getTransactionReceipt", txid),
-                rpc(PUBLICNODE, "eth_getTransactionByHash", txid),
-                rpc(PUBLICNODE, "eth_getBlockByNumber", hex(credit["block"]), False),
+                rpc(DRPC, "eth_getTransactionReceipt", txid),
+                rpc(DRPC, "eth_getTransactionByHash", txid),
+                rpc(DRPC, "eth_getBlockByNumber", hex(credit["block"]), False),
             )
         validate_candidate(result, credit, receipts[txid])
     return receipts

@@ -9,13 +9,16 @@ import re
 import sqlite3
 
 from scripts.kill_test import (
-    DRPC, OFFCHAIN_REDEEM, OUSG, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
+    DRPC, OFFCHAIN_REDEEM, OUSG, PUBLICNODE, REDEMPTION_IDLE, TRANSFER, USTB, ZERO, address, classify, indexed,
     project_receipt, require, rpc, words,
 )
 
 
 BLOCKPI = "https://ethereum.public.blockpi.network/v1/rpc/public"
+# Pinned block ranges and the verification commands read old blocks, which PublicNode refuses (HTTP 403).
+# Calendar windows read recent blocks from DATE_PROVIDERS.
 PROVIDERS = (DRPC, BLOCKPI)
+DATE_PROVIDERS = (PUBLICNODE, DRPC)
 FUNDS = {OUSG: "OUSG", USTB: "USTB"}
 ZERO_TOPIC = indexed(ZERO)
 FILTERS = {"mint": [TRANSFER, ZERO_TOPIC], "burn": [TRANSFER, None, ZERO_TOPIC]}
@@ -122,8 +125,7 @@ def scan_logs(url, first, last):
     return found
 
 
-def read_receipt(tx_hash, block):
-    url = PROVIDERS[0]
+def read_receipt(tx_hash, block, url=PROVIDERS[0]):
     raw = rpc(url, "eth_getTransactionReceipt", tx_hash)
     tx = rpc(url, "eth_getTransactionByHash", tx_hash)
     require(raw["transactionHash"] == tx_hash, "wrong transaction receipt")
@@ -200,12 +202,12 @@ def classify_burns(receipt, events):
             event["burn_bucket"] = burn_bucket(event, receipt)
 
 
-def collect(first, last, anchor):
-    start = agreed_header(first)
-    end = agreed_header(last) if last != first else start
+def collect(first, last, anchor, providers=PROVIDERS):
+    start = agreed_header(first, providers)
+    end = agreed_header(last, providers) if last != first else start
     if anchor is not None:
         require(start["parent_hash"] == anchor["hash"], "chunk does not extend checkpoint")
-    left, right = (scan_logs(url, first, last) for url in PROVIDERS)
+    left, right = (scan_logs(url, first, last) for url in providers)
     require(left == right, f"providers disagree on supply logs in {first}–{last}")
 
     by_transaction = {}
@@ -216,8 +218,8 @@ def collect(first, last, anchor):
     transactions = []
     for (number, tx_hash), discovered in by_transaction.items():
         if number not in headers:
-            headers[number] = agreed_header(number)
-        receipt = read_receipt(tx_hash, headers[number])
+            headers[number] = agreed_header(number, providers)
+        receipt = read_receipt(tx_hash, headers[number], providers[0])
         receipt_logs = [
             {**log, "block": number, "block_hash": receipt["block_hash"],
              "hash": tx_hash, "transaction_index": receipt["transaction_index"]}
@@ -276,11 +278,12 @@ def commit_chunk(db, chunk, expected):
         ))
 
 
-def scan(db, window, chunk_size, max_chunks):
+def scan(db, window, chunk_size, max_chunks, providers=None):
     anchor = checkpoint(db)
-    tip = finalized_header()
+    providers = providers or (PROVIDERS if "from_block" in window else DATE_PROVIDERS)
+    tip = finalized_header(providers)
     if anchor is not None:
-        require(anchor["number"] <= tip["number"] and agreed_header(anchor["number"]) == anchor,
+        require(anchor["number"] <= tip["number"] and agreed_header(anchor["number"], providers) == anchor,
                 "checkpoint is ahead of or differs from the agreed finalized chain")
     if "from_block" in window:
         start, stop = window["from_block"], window["through_block"] + 1
@@ -288,10 +291,10 @@ def scan(db, window, chunk_size, max_chunks):
         after, before = window["from_timestamp"], window["before_timestamp"]
         if tip["timestamp"] < after:
             return {"state": "waiting_for_start", "finalized": tip, "committed_chunks": 0}
-        start = anchor["number"] + 1 if anchor else first_at_or_after(after, 0, tip["number"])["header"]["number"]
+        start = anchor["number"] + 1 if anchor else first_at_or_after(after, 0, tip["number"], providers)["header"]["number"]
         stop = None
         if tip["timestamp"] >= before:
-            boundary = first_at_or_after(before, start, tip["number"])
+            boundary = first_at_or_after(before, start, tip["number"], providers)
             record_date_stop(db, boundary)
             stop = boundary["header"]["number"]
 
@@ -301,9 +304,9 @@ def scan(db, window, chunk_size, max_chunks):
     while next_block <= eligible_last and count < max_chunks:
         previous = anchor
         if previous is None and next_block > 0:
-            previous = agreed_header(next_block - 1)
+            previous = agreed_header(next_block - 1, providers)
         last = min(eligible_last, next_block + chunk_size - 1)
-        chunk = collect(next_block, last, previous)
+        chunk = collect(next_block, last, previous, providers)
         commit_chunk(db, chunk, anchor)
         anchor = chunk["last"]
         next_block = last + 1

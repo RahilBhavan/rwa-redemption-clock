@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import json
 
-from scripts.kill_test import EVIDENCE, PUBLICNODE, TRANSFER, USTB, ZERO, indexed, project_receipt, require, verify_runtime
+from scripts.kill_test import DRPC, EVIDENCE, TRANSFER, USTB, ZERO, indexed, project_receipt, require, verify_runtime
 from scripts.redemption_logger import PROVIDERS, agreed_header, finalized_header, rpc, classify_burns, supply_event
 
 
@@ -54,14 +54,15 @@ def agreed_burn_logs(first, last, tokens=(USTB,), size=100, providers=PROVIDERS)
 
 
 def read_receipts(logs):
-    require(rpc(PUBLICNODE, "eth_chainId") == "0x1", "expected Ethereum mainnet")
+    # dRPC: PublicNode drops receipts after about a week.
+    require(rpc(DRPC, "eth_chainId") == "0x1", "expected Ethereum mainnet")
     blocks = {log["transactionHash"]: log["blockNumber"] for log in logs}
 
     def read(txid):
         return txid, project_receipt(
-            rpc(PUBLICNODE, "eth_getTransactionReceipt", txid),
-            rpc(PUBLICNODE, "eth_getTransactionByHash", txid),
-            rpc(PUBLICNODE, "eth_getBlockByNumber", blocks[txid], False),
+            rpc(DRPC, "eth_getTransactionReceipt", txid),
+            rpc(DRPC, "eth_getTransactionByHash", txid),
+            rpc(DRPC, "eth_getBlockByNumber", blocks[txid], False),
         )
 
     with ThreadPoolExecutor(max_workers=3) as pool:

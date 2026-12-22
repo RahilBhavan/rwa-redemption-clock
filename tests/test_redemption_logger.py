@@ -19,6 +19,8 @@ def hash_for(number):
 
 class Chain:
     def __init__(self):
+        self.providers = logger.PROVIDERS
+        self.reads = {}
         self.finalized = [7, 7]
         self.receipts = {}
         self.fail_range = None
@@ -45,7 +47,8 @@ class Chain:
         ]
 
     def __call__(self, url, method, *args):
-        provider = logger.PROVIDERS.index(url)
+        provider = self.providers.index(url)
+        self.reads.setdefault(method, set()).add(url)
         if method == "eth_chainId":
             return self.chain_id
         if method == "eth_getBlockByNumber":
@@ -120,6 +123,7 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(logger.report(self.db), result)
 
     def test_date_boundaries_include_start_exclude_end_and_resume(self):
+        self.chain.providers = (logger.PUBLICNODE, logger.DRPC)
         logger.bind_window(self.db, DATES)
         self.chain.finalized = [1, 7]
         self.assertEqual(logger.scan(self.db, DATES, 4, 12)["state"], "waiting_for_start")
@@ -140,7 +144,13 @@ class LoggerTest(unittest.TestCase):
         self.assertEqual(coverage["date_stop"]["previous"], coverage["last"])
         self.assertEqual(logger.scan(self.db, DATES, 4, 12)["committed_chunks"], 0)
 
+        for method in ("eth_chainId", "eth_getBlockByNumber", "eth_getLogs"):
+            self.assertEqual(self.chain.reads[method], {logger.PUBLICNODE, logger.DRPC})
+        for method in ("eth_getTransactionReceipt", "eth_getTransactionByHash"):
+            self.assertEqual(self.chain.reads[method], {logger.PUBLICNODE})
+
     def test_date_boundary_at_exact_timestamp(self):
+        self.chain.providers = (logger.PUBLICNODE, logger.DRPC)
         window = {**DATES, "from_timestamp": 124, "before_timestamp": 172}
         logger.bind_window(self.db, window)
         self.assertEqual(logger.scan(self.db, window, 10, 1)["state"], "complete")
@@ -261,6 +271,7 @@ class LoggerTest(unittest.TestCase):
                          [("scope",)])
 
     def test_date_window_with_no_blocks_can_complete(self):
+        self.chain.providers = (logger.PUBLICNODE, logger.DRPC)
         window = {**DATES, "from_timestamp": 101, "before_timestamp": 111}
         logger.bind_window(self.db, window)
         self.assertEqual(logger.scan(self.db, window, 10, 1)["state"], "complete")
