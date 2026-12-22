@@ -6,7 +6,7 @@
 
 The wider shared Ethereum interval covers 210 USTB burns and one OUSG burn. The reviewer’s shorter window has no OUSG burns. The Midas withdrawal produced most burned USTB shares in that shorter window. Both the Midas and Frax intermediary paths are tied to archived proxy and verified implementation evidence. The six-product comparison distinguishes public timing statements, terms, manager payouts, inferred credits and private records. [Window totals](docs/RESULTS.md#burn-counts-and-shares-by-window) · [Intermediaries](docs/RESULTS.md#intermediary-route-comparison)
 
-**PARTLY DONE · Vault follow-up.** The bounded vault scan found one 21,581,859.51 USDC amount match to a third wallet from the recurring payer, 18,384 seconds after the burn. The association is inferred. The scan ends at block 26,503,983. The full seven-day endpoint is December 2, 2026 at 10:51:47 UTC. After it finalizes, run `python -m scripts.verify_redemption_study --seven-day-vault` under local workload controls and report the exact bounds and hits. [Method and limits](docs/METHOD.md#shared-burn-census-and-cross-wallet-search)
+**DONE · Vault follow-up.** The full seven-day scan (blocks 26,491,716–26,541,952, run December 22, 2026) found the same single 21,581,859.51 USDC amount match, 18,384 seconds after the burn, and no other. The association stays inferred. [Result](docs/RESULTS.md#the-largest-midas-withdrawal) · [Method and limits](docs/METHOD.md#shared-burn-census-and-cross-wallet-search)
 
 ## Verification and review
 
