@@ -83,3 +83,10 @@ class UstbDelayedTest(unittest.TestCase):
         result = self.collect_with([[early, later], [early, later]],
                                    {block: {"timestamp": burn["timestamp"], "hash": "pinned"}})
         self.assertEqual(result["burns"][0]["credits"], [{**later, "timestamp": burn["timestamp"]}])
+
+    def test_collect_rejects_finalized_tip_before_cutoff(self):
+        from unittest.mock import patch
+
+        with patch.object(delayed, "finalized_header", return_value={"timestamp": delayed.CUTOFF - 1, "number": 100}):
+            with self.assertRaisesRegex(ValueError, "delayed search cutoff has not finalized"):
+                delayed.collect()

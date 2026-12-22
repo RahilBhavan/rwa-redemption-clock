@@ -3,7 +3,11 @@
 Run `python -m scripts.amount_collisions`. It prints the placebo rate, the in-band transfers that are not a
 route credit, which burns they sit on, the payee's onward transfers, and the same-wallet credits from the
 forwarding address. Every number in the README, RESULTS and the post drafts about amount collisions comes
-from this output. It makes no network reads."""
+from this output. It makes no network reads.
+
+Field distinction: `burns_with_no_unrelated_in_band` (20) counts burns where no unrelated transfer appears in
+the search window (the payee's own same-amount onward forward may still appear); `only_in_band_transfer_burns`
+(4) counts the stricter subset where the paired credit is the only in-band transfer at all."""
 from collections import Counter
 from contextlib import redirect_stdout
 from decimal import Decimal
@@ -99,7 +103,7 @@ def summarize(report, control_path=None):
         "unrelated_mean_per_window_all_burns": str(round(
             Decimal(sum(row["unrelated"] for row in rows)) / len(rows), 3)) if rows else None,
         "collided_burns": [{k: row[k] for k in ("burn_block", "gross_usdc", "unrelated")} for row in collided],
-        "amount_only_unique_burns": standalone["amount_only_unique"],
+        "only_in_band_transfer_burns": standalone["amount_only_unique"],
         "same_wallet_control": burner_credits_from_forward(forward_to, control_path, onward_blocks(report["pairs"], forward_to)),
     }
 

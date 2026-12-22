@@ -115,6 +115,7 @@ class PinnedNumbers(unittest.TestCase):
         self.assertEqual((s["onward_to_forward_address"], s["burns_with_an_onward_transfer"]), (18, 18))
         self.assertEqual(s["unrelated_in_band"], 57)
         self.assertEqual((s["burns_with_no_unrelated_in_band"], s["burns_with_unrelated_in_band"]), (20, 4))
+        self.assertEqual(s["only_in_band_transfer_burns"], 4)
         self.assertEqual(s["unrelated_mean_per_window_all_burns"], "2.375")
         self.assertEqual([(b["gross_usdc"], b["unrelated"]) for b in s["collided_burns"]],
                          [("100000.00", 33), ("115004.26", 2), ("250000.00", 10), ("200000.02", 12)])
