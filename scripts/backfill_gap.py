@@ -54,7 +54,8 @@ def main():
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--seconds", type=float, default=1700, help="stop after the batch that passes this time")
     parser.add_argument("--gap", type=float, default=0.4, help="minimum seconds between Nodies reads")
-    parser.add_argument("--chunk-size", type=int, choices=range(1, 101), default=50, metavar="1..100")
+    parser.add_argument("--chunk-size", type=int, choices=range(1, 51), default=50, metavar="1..50",
+                        help="Nodies accepts at most 50 blocks per log request")
     args = parser.parse_args()
     logger.rpc = patient(logger.rpc, args.gap)
     try:

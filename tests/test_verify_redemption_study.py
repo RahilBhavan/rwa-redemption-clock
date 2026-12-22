@@ -85,7 +85,11 @@ class StudyTest(unittest.TestCase):
             study, "transfer_chunk", return_value=[]
         ) as fetch:
             study.agreed_transfers(10, 11)
-        self.assertEqual([call.args[0] for call in fetch.call_args_list], [study.DRPC, study.NODIES])
+            study.agreed_transfers(1, 101)
+        self.assertEqual([call.args[:3] for call in fetch.call_args_list], [
+            (study.DRPC, 10, 11), (study.NODIES, 10, 11), (study.DRPC, 1, 100), (study.DRPC, 101, 101),
+            (study.NODIES, 1, 50), (study.NODIES, 51, 100), (study.NODIES, 101, 101),
+        ])
 
     def test_provider_disagreement_and_unsplittable_range_fail_closed(self):
         with patch.object(study, "transfer_chunk", side_effect=[[], [{"block": 10}]]):

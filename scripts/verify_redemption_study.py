@@ -34,6 +34,7 @@ WITHDRAW = "0x9ca7c1e047552a8048d924a5a8d3c150eb861086a72a9100e5f19d1176c1b746"
 LOG_PROVIDERS = PROVIDERS
 NODIES = "https://eth-pokt.nodies.app"
 ARCHIVE_PROVIDERS = (DRPC, NODIES)
+NODIES_BLOCKS = 50  # largest log range its public endpoint accepts
 SECOND_LOG_SOURCE = BLOCKPI  # checks every dRPC transfer read; --archive-logs selects Nodies
 BAND = 20_000  # ±0.02 USDC
 BEFORE = 50   # ordering control: in-band transfers up to this many blocks before a burn
@@ -197,7 +198,8 @@ def agreed_transfers(first, last, recipient=None, sender=None):
 
     try:
         left = [log for low, high in chunked([(first, last)], 100) for log in query(DRPC, low, high)]
-        right = query(SECOND_LOG_SOURCE, first, last)
+        size = NODIES_BLOCKS if SECOND_LOG_SOURCE == NODIES else last - first + 1
+        right = [log for low, high in chunked([(first, last)], size) for log in query(SECOND_LOG_SOURCE, low, high)]
     except ValueError as error:
         raise ValueError(f"USDC blocks {first}–{last}: {error}") from None
     require(left == right, f"USDC providers disagree in {first}–{last}")
