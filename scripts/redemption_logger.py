@@ -15,9 +15,9 @@ from scripts.kill_test import (
 
 
 BLOCKPI = "https://ethereum.public.blockpi.network/v1/rpc/public"
-# Other verification commands also import PROVIDERS. Keep their historical reads independent
-# of the two sources used to capture a calendar window.
-PROVIDERS = (PUBLICNODE, BLOCKPI)
+# Pinned block ranges and the verification commands read old blocks, which PublicNode refuses (HTTP 403).
+# Calendar windows read recent blocks from DATE_PROVIDERS.
+PROVIDERS = (DRPC, BLOCKPI)
 DATE_PROVIDERS = (PUBLICNODE, DRPC)
 FUNDS = {OUSG: "OUSG", USTB: "USTB"}
 ZERO_TOPIC = indexed(ZERO)

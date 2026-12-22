@@ -19,7 +19,7 @@ def hash_for(number):
 
 class Chain:
     def __init__(self):
-        self.providers = (logger.PUBLICNODE, logger.BLOCKPI)
+        self.providers = logger.PROVIDERS
         self.reads = {}
         self.finalized = [7, 7]
         self.receipts = {}
