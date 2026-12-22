@@ -65,7 +65,7 @@ MUTANTS = [
  ("range receipt status == 1 dropped", R, "and receipt[\"hash\"] == txid and receipt[\"status\"] == 1", "and receipt[\"hash\"] == txid", "r6"),
  ("range log chain ID guard removed", R, "    require(rpc(url, \"eth_chainId\") == \"0x1\", f\"{url}: expected Ethereum mainnet\")\n    size",
   "    pass\n    size", "r6"),
- ("range receipt chain ID guard removed", R, "require(rpc(PUBLICNODE, \"eth_chainId\") == \"0x1\", \"expected Ethereum mainnet\")", "pass", "r6"),
+ ("range receipt chain ID guard removed", R, "require(rpc(DRPC, \"eth_chainId\") == \"0x1\", \"expected Ethereum mainnet\")", "pass", "r6"),
  ("range finality guard removed", R, "require(finalized_header()[\"number\"] >= last,", "require(True,", "r6"),
  ("range finality >= last to >= first", R, "finalized_header()[\"number\"] >= last", "finalized_header()[\"number\"] >= first", "r6"),
  ("card dot-over-text guard disabled", F, "if box.x0 - radius < x < box.x1 + radius and box.y0 - radius < y < box.y1 + radius:", "if False:", "r6"),

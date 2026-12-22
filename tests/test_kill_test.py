@@ -25,9 +25,9 @@ class KillTest(unittest.TestCase):
 
     def test_live_failure_exits_with_diagnostic(self):
         for failure, message in (
-            ({"result": None}, "https://ethereum-rpc.publicnode.com eth_chainId: no RPC result"),
-            (ValueError("https://ethereum-rpc.publicnode.com eth_chainId: HTTP 503"),
-             "https://ethereum-rpc.publicnode.com eth_chainId: HTTP 503"),
+            ({"result": None}, "https://eth.drpc.org eth_chainId: no RPC result"),
+            (ValueError("https://eth.drpc.org eth_chainId: HTTP 503"),
+             "https://eth.drpc.org eth_chainId: HTTP 503"),
         ):
             with self.subTest(message=message):
                 stderr = io.StringIO()

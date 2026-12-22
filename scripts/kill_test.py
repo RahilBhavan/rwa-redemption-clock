@@ -241,14 +241,15 @@ def verify_runtime(contract, tag):
 
 
 def verify_live(case):
+    # dRPC: PublicNode drops receipts after about a week.
     pin = case["receipt"]
     hash_ = pin["hash"]
-    require(rpc(PUBLICNODE, "eth_chainId") == "0x1", "expected Ethereum mainnet")
-    r = rpc(PUBLICNODE, "eth_getTransactionReceipt", hash_)
-    tx = rpc(PUBLICNODE, "eth_getTransactionByHash", hash_)
-    block = rpc(PUBLICNODE, "eth_getBlockByNumber", hex(pin["block"]), False)
+    require(rpc(DRPC, "eth_chainId") == "0x1", "expected Ethereum mainnet")
+    r = rpc(DRPC, "eth_getTransactionReceipt", hash_)
+    tx = rpc(DRPC, "eth_getTransactionByHash", hash_)
+    block = rpc(DRPC, "eth_getBlockByNumber", hex(pin["block"]), False)
     require(project_receipt(r, tx, block) == pin, "receipt differs from pinned evidence")
-    print(f"  PublicNode receipt, transaction and block {pin['block']} match")
+    print(f"  dRPC receipt, transaction and block {pin['block']} match")
 
     checks = case.get("contract_checks")
     if checks is None:

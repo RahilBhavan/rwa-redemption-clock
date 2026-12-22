@@ -62,7 +62,7 @@ All 109 tests pass (`python -m unittest discover -s tests`; 98 run and the 11 ca
 
 ## Sources
 
-Issuer and regulator material was checked on November 26–27, 2026. The corrected Ethereum verifier uses dRPC and BlockPI logs and headers, dRPC and Nodies historical oracle calls, and PublicNode receipts. The source register records the original sourcing and its correction. Evidence files pin block and transaction hashes, receipt projections and compact search fingerprints. [Source register](docs/SOURCES.md)
+Issuer and regulator material was checked on November 26–27, 2026. The corrected Ethereum verifier uses dRPC and BlockPI logs and headers, dRPC and Nodies historical oracle calls, and dRPC receipts (PublicNode supplied them on the original run). The source register records the original sourcing and its correction. Evidence files pin block and transaction hashes, receipt projections and compact search fingerprints. [Source register](docs/SOURCES.md)
 
 ## Scope and limits
 
