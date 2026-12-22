@@ -80,6 +80,13 @@ class StudyTest(unittest.TestCase):
             (study.DRPC, 11, 11, None), (study.BLOCKPI, 10, 11, None),
         ])
 
+    def test_archive_log_source_replaces_blockpi_only(self):
+        with patch.object(study, "SECOND_LOG_SOURCE", study.NODIES), patch.object(
+            study, "transfer_chunk", return_value=[]
+        ) as fetch:
+            study.agreed_transfers(10, 11)
+        self.assertEqual([call.args[0] for call in fetch.call_args_list], [study.DRPC, study.NODIES])
+
     def test_provider_disagreement_and_unsplittable_range_fail_closed(self):
         with patch.object(study, "transfer_chunk", side_effect=[[], [{"block": 10}]]):
             with self.assertRaisesRegex(ValueError, "USDC providers disagree"):

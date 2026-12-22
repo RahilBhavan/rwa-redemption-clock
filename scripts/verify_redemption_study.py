@@ -32,7 +32,9 @@ MIDAS_BLOCK = 26491715
 VAULT_HORIZON_SECONDS = 7 * 86400
 WITHDRAW = "0x9ca7c1e047552a8048d924a5a8d3c150eb861086a72a9100e5f19d1176c1b746"
 LOG_PROVIDERS = PROVIDERS
-ARCHIVE_PROVIDERS = (DRPC, "https://eth-pokt.nodies.app")
+NODIES = "https://eth-pokt.nodies.app"
+ARCHIVE_PROVIDERS = (DRPC, NODIES)
+SECOND_LOG_SOURCE = BLOCKPI  # checks every dRPC transfer read; --archive-logs selects Nodies
 BAND = 20_000  # ±0.02 USDC
 BEFORE = 50   # ordering control: in-band transfers up to this many blocks before a burn
 AFTER = 300   # credit search window in blocks after a burn (about 1 hour); a parameter, pinned with the evidence
@@ -195,7 +197,7 @@ def agreed_transfers(first, last, recipient=None, sender=None):
 
     try:
         left = [log for low, high in chunked([(first, last)], 100) for log in query(DRPC, low, high)]
-        right = query(BLOCKPI, first, last)
+        right = query(SECOND_LOG_SOURCE, first, last)
     except ValueError as error:
         raise ValueError(f"USDC blocks {first}–{last}: {error}") from None
     require(left == right, f"USDC providers disagree in {first}–{last}")
@@ -619,6 +621,7 @@ def read_pin():
 
 
 def main():
+    global SECOND_LOG_SOURCE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", nargs="?", const="all", choices=("all", "burns", "credits", "contracts", "vault"))
     parser.add_argument("--seven-day-vault", action="store_true",
@@ -627,7 +630,11 @@ def main():
                         help="re-read the regular-route credit search live and rewrite its pin")
     parser.add_argument("--after-blocks", type=int, default=AFTER,
                         help="credit search window after each burn, used with --repin-credits")
+    parser.add_argument("--archive-logs", action="store_true",
+                        help="check dRPC transfer logs against Nodies when BlockPI no longer serves the blocks")
     args = parser.parse_args()
+    if args.archive_logs:
+        SECOND_LOG_SOURCE = NODIES
     if args.live and (args.seven_day_vault or args.repin_credits):
         parser.error("choose one of a pinned live comparison, the seven-day follow-up or a re-pin")
     if args.seven_day_vault and args.repin_credits:
