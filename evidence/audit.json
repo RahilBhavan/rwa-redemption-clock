@@ -1,0 +1,218 @@
+{
+  "windows": [
+    {
+      "blocks": 15,
+      "paired": 2,
+      "changed": 0,
+      "missing": 22,
+      "single": 2,
+      "in_band": 2,
+      "competing_burns": 0,
+      "competing_hits": 0,
+      "median_seconds": 180.0
+    },
+    {
+      "blocks": 25,
+      "paired": 21,
+      "changed": 0,
+      "missing": 3,
+      "single": 22,
+      "in_band": 22,
+      "competing_burns": 0,
+      "competing_hits": 0,
+      "median_seconds": 216
+    },
+    {
+      "blocks": 50,
+      "paired": 23,
+      "changed": 0,
+      "missing": 1,
+      "single": 18,
+      "in_band": 30,
+      "competing_burns": 3,
+      "competing_hits": 5,
+      "median_seconds": 216
+    },
+    {
+      "blocks": 100,
+      "paired": 23,
+      "changed": 0,
+      "missing": 1,
+      "single": 10,
+      "in_band": 46,
+      "competing_burns": 4,
+      "competing_hits": 14,
+      "median_seconds": 216
+    },
+    {
+      "blocks": 214,
+      "paired": 24,
+      "changed": 0,
+      "missing": 0,
+      "single": 7,
+      "in_band": 79,
+      "competing_burns": 4,
+      "competing_hits": 42,
+      "median_seconds": 216.0
+    },
+    {
+      "blocks": 300,
+      "paired": 24,
+      "changed": 0,
+      "missing": 0,
+      "single": 4,
+      "in_band": 99,
+      "competing_burns": 4,
+      "competing_hits": 57,
+      "median_seconds": 216.0,
+      "control": {
+        "placebo_percent": [
+          -5,
+          -2,
+          2,
+          5
+        ],
+        "placebo_windows": 96,
+        "placebo_hits": 4,
+        "by_percent": {
+          "-5": 1,
+          "-2": 3,
+          "2": 0,
+          "5": 0
+        },
+        "mean_hits_per_window": "0.041667"
+      }
+    },
+    {
+      "blocks": 600,
+      "paired": 24,
+      "changed": 0,
+      "missing": 0,
+      "single": 3,
+      "in_band": 135,
+      "competing_burns": 4,
+      "competing_hits": 91,
+      "median_seconds": 216.0,
+      "control": {
+        "placebo_percent": [
+          -5,
+          -2,
+          2,
+          5
+        ],
+        "placebo_windows": 96,
+        "placebo_hits": 8,
+        "by_percent": {
+          "-5": 1,
+          "-2": 3,
+          "2": 0,
+          "5": 4
+        },
+        "mean_hits_per_window": "0.083333"
+      }
+    }
+  ],
+  "burners": 1,
+  "full": {
+    "n": 210,
+    "usd": "41653610.508082109399",
+    "groups": {
+      "book_entry": {
+        "n": 12,
+        "usd": "4675985.106304387232",
+        "pct": "11.2259"
+      },
+      "inferred": {
+        "n": 24,
+        "usd": "3768054.911148510760",
+        "pct": "9.0462"
+      },
+      "matched_direct": {
+        "n": 23,
+        "usd": "7179358.638751472077",
+        "pct": "17.2359"
+      },
+      "matched_routed": {
+        "n": 143,
+        "usd": "4110622.290305233738",
+        "pct": "9.8686"
+      },
+      "midas_withdrawal": {
+        "n": 2,
+        "usd": "21581972.434326000000",
+        "pct": "51.8130"
+      },
+      "same_tx": {
+        "n": 166,
+        "usd": "11289980.929056705815",
+        "pct": "27.1044"
+      },
+      "standalone_offchain_redeem": {
+        "n": 24,
+        "usd": "3768054.911148510760",
+        "pct": "9.0462"
+      },
+      "unclassified_burn": {
+        "n": 6,
+        "usd": "337617.127246505592",
+        "pct": "0.8105"
+      },
+      "unresolved": {
+        "n": 20,
+        "usd": "26595574.667876892824",
+        "pct": "63.8494"
+      }
+    }
+  },
+  "excluding_large": {
+    "n": 209,
+    "usd": "20071750.994176109399",
+    "groups": {
+      "book_entry": {
+        "n": 12,
+        "usd": "4675985.106304387232",
+        "pct": "23.2963"
+      },
+      "inferred": {
+        "n": 24,
+        "usd": "3768054.911148510760",
+        "pct": "18.7729"
+      },
+      "matched_direct": {
+        "n": 23,
+        "usd": "7179358.638751472077",
+        "pct": "35.7685"
+      },
+      "matched_routed": {
+        "n": 143,
+        "usd": "4110622.290305233738",
+        "pct": "20.4796"
+      },
+      "midas_withdrawal": {
+        "n": 1,
+        "usd": "112.920420000000",
+        "pct": "0.0006"
+      },
+      "same_tx": {
+        "n": 166,
+        "usd": "11289980.929056705815",
+        "pct": "56.2481"
+      },
+      "standalone_offchain_redeem": {
+        "n": 24,
+        "usd": "3768054.911148510760",
+        "pct": "18.7729"
+      },
+      "unclassified_burn": {
+        "n": 6,
+        "usd": "337617.127246505592",
+        "pct": "1.6821"
+      },
+      "unresolved": {
+        "n": 19,
+        "usd": "5013715.153970892824",
+        "pct": "24.9790"
+      }
+    }
+  }
+}

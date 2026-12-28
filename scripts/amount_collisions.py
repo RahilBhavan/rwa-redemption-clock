@@ -24,6 +24,10 @@ def usdc(gross_numerator):
     return str(Decimal(gross_numerator).scaleb(-12).quantize(Decimal("0.01")))
 
 
+def later(log, credit):
+    return (log["block"],log["log_index"]) > (credit["block"],credit["log_index"])
+
+
 def classify_candidates(pairs):
     """Split each paired burn's in-band later transfers into the credit, onward transfers and unrelated hits.
 
@@ -35,16 +39,18 @@ def classify_candidates(pairs):
         if credit is None:
             continue
         for log in pair["after_candidates"]:
-            if log["sender"] == credit["recipient"] and (log["tx"], log["log_index"]) != (credit["tx"], credit["log_index"]):
+            if later(log, credit) and log["sender"] == credit["recipient"] and (log["tx"], log["log_index"]) != (credit["tx"], credit["log_index"]):
                 forwards[log["recipient"]] += 1
     forward_to = forwards.most_common(1)[0][0] if forwards else None
+    if len(forwards)>1 and forwards.most_common(2)[1][1]==forwards[forward_to]:
+        forward_to = None
     rows = []
     for pair in pairs:
         credit = pair["credit"]
         others = [log for log in pair["after_candidates"]
                   if credit is None or (log["tx"], log["log_index"]) != (credit["tx"], credit["log_index"])]
         onward = [log for log in others if credit is not None and log["sender"] == credit["recipient"]
-                  and log["recipient"] == forward_to]
+                  and log["recipient"] == forward_to and later(log, credit)]
         rows.append({
             "burn_block": pair["burn_block"], "gross_usdc": usdc(pair["gross_numerator"]),
             "in_band_after_burn": len(pair["after_candidates"]), "route_credit": credit is not None,
@@ -56,7 +62,7 @@ def classify_candidates(pairs):
 def onward_blocks(pairs, forward_to):
     """Blocks of the payee's onward transfers to the forward address (window-limited: only those in band)."""
     return sorted({log["block"] for pair in pairs if pair["credit"] is not None for log in pair["after_candidates"]
-                   if log["sender"] == pair["credit"]["recipient"] and log["recipient"] == forward_to
+                   if later(log, pair["credit"]) and log["sender"] == pair["credit"]["recipient"] and log["recipient"] == forward_to
                    and (log["tx"], log["log_index"]) != (pair["credit"]["tx"], pair["credit"]["log_index"])})
 
 

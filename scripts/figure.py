@@ -48,7 +48,7 @@ def lags_minutes():
 def copy_for(minutes, standalone):
     low, high = round(min(minutes)), round(max(minutes))
     return {
-        "title": f"One redeemer’s USDC arrived\n{low}–{high} min after the burn",
+        "title": f"Inferred USDC credits\n{low}–{high} min after USTB burns",
         "subtitle": f"{standalone['unique_matches']} of {standalone['targets']} burns paired",
         "axis": "Minutes, log scale",
         "median": f"Median {median(minutes):.1f} min",

@@ -1,4 +1,6 @@
-# Quality review
+# Historical quality review
+
+These reviews apply to earlier commits. The expanded analysis and website have not had an independent human review.
 
 ## Round 7 (final) · 9cb61a7
 
