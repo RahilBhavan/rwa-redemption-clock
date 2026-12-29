@@ -1,7 +1,7 @@
 # USTB redemption clock: nearly half the matched value took over five minutes
 
 [![tests](https://github.com/RahilBhavan/rwa-redemption-clock/actions/workflows/tests.yml/badge.svg)](https://github.com/RahilBhavan/rwa-redemption-clock/actions/workflows/tests.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-142e28)](LICENSE)
 
 **Live:** <a href="https://ustb.rahilbhavan.com">ustb.rahilbhavan.com</a>
 
@@ -9,7 +9,7 @@
 
 When shares of USTB, a tokenized Treasury fund, are burned on Ethereum, how long until a matching USDC transfer appears? In the later sample (November 30 to December 28, 2026, partial), 20 of 76 inferred credits took more than five minutes. They carried $7.13M of $15.03M in estimated gross value, or 47.44%, so a count alone understates what a reconciliation team would still need to check. Pairs are inferred from amount, timing and a recurring route, one address made every standalone burn, and four more burns ($404,831.58) had no match.
 
-| Time | Read |
+| Read it in | Start here |
 |---|---|
 | 30 seconds | [The research note](https://ustb.rahilbhavan.com), with an interactive figure |
 | 3 minutes | [The memo (PDF)](https://www.rahilbhavan.com/research/ustb/memo.pdf) |
