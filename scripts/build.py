@@ -105,6 +105,17 @@ def render(name, values):
     return re.sub(r"@(\w+)@", lambda m: str(values[m[1]]), (ROOT / "web" / name).read_text())
 
 
+ARCHIVED = ("README.md", "ROADMAP.md", "LICENSE", "requirements-figure.txt", "package.json", "package-lock.json",
+            "scripts", "tests", "evidence", "assets", "docs", "web")
+WITHHELD = {"docs/QUALITY.md"}  # process notes on earlier commits, not evidence
+
+
+def archive_files():
+    """Committed files only, so nothing ignored or untracked can reach the public ZIP."""
+    listed = subprocess.check_output(["git", "ls-files", "-z", "--", *ARCHIVED], cwd=ROOT, text=True)
+    return [name for name in sorted(filter(None, listed.split("\0"))) if name not in WITHHELD]
+
+
 def build(folder):
     site = folder / "site"
     site.mkdir()
@@ -173,24 +184,8 @@ def build(folder):
         "expected tagged A4 page",
     )
     with zipfile.ZipFile(site / "evidence.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for name in [
-            "README.md",
-            "ROADMAP.md",
-            "LICENSE",
-            "requirements-figure.txt",
-            "package.json",
-            "package-lock.json",
-            "scripts",
-            "tests",
-            "evidence",
-            "assets",
-            "docs",
-            "web",
-        ]:
-            root = ROOT / name
-            for p in sorted(root.rglob("*")) if root.is_dir() else [root]:
-                if p.is_file() and "__pycache__" not in p.parts:
-                    z.write(p, p.relative_to(ROOT))
+        for name in archive_files():
+            z.write(ROOT / name, name)
     with (site / "SHA256SUMS").open("w") as f:
         for p in sorted(site.rglob("*")):
             if p.is_file() and p.name != "SHA256SUMS":

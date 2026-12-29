@@ -90,6 +90,18 @@ class Research(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.check_pins(data)
 
+    def test_archive_holds_committed_evidence_only(self):
+        stray = build.ROOT / "docs/untracked-note.tmp"
+        stray.touch()
+        try:
+            names = build.archive_files()
+        finally:
+            stray.unlink()
+        self.assertNotIn("docs/untracked-note.tmp", names)
+        self.assertNotIn("docs/QUALITY.md", names)
+        pinned = {line.split()[1] for line in (r.E / "audit.sha256").read_text().splitlines()}
+        self.assertLessEqual(pinned, set(names))
+
     def test_interrupted_release(self):
         def fail(path):
             (path / "incomplete").touch()
