@@ -40,6 +40,7 @@ class CardTest(unittest.TestCase):
         self.assertEqual(len(self.minutes), 24)
         self.assertEqual((min(self.minutes), max(self.minutes)), (3.0, 2568 / 60))
         self.assertIn("3–43 min", parts["words"]["title"])
+        self.assertIn("Inferred USDC credits", parts["words"]["title"])
         self.assertEqual(parts["words"]["median"], "Median 3.6 min")
 
     def test_copy_is_built_from_the_data_not_typed(self):

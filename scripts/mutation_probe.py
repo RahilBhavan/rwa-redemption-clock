@@ -104,7 +104,7 @@ def main(repo=ROOT):
             continue
         with tempfile.TemporaryDirectory(prefix="mutant-") as tmp:
             work = Path(tmp) / "repo"
-            shutil.copytree(repo, work, ignore=shutil.ignore_patterns("data", ".git", "__pycache__", ".venv"))
+            shutil.copytree(repo, work, ignore=shutil.ignore_patterns("data", "node_modules", "dist", ".git", "__pycache__", ".venv"))
             (work / rel).write_text(source.replace(old, new, 1))
             run = subprocess.run([sys.executable, "-W", "ignore", "-m", "unittest", "discover", "-s", "tests"],
                                  cwd=work, capture_output=True, text=True)

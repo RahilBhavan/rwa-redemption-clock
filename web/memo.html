@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>USTB redemption clock · Rahil Bhavan</title>
+<link rel="stylesheet" href="site/style.css"><style>
+@page{size:A4;margin:15mm 16mm}
+body{background:white;width:100%;font-size:11.5pt;line-height:1.36;print-color-adjust:exact}
+header{padding:0 0 12px;font-size:12pt}header span,.label{font-size:10.5pt}.mark{font-size:27px}
+h1{font-size:32pt;line-height:1.03;margin:20px 0 12px}h2{max-width:none;font-size:17pt;margin:19px 0 6px}
+p{margin-bottom:9px}.lead{font-size:13pt}.band{padding:14px 18px;background:var(--ink);color:var(--paper);display:flex;justify-content:space-between;margin:15px 0}
+.band b{font:850 22pt Archivo;display:block;color:var(--lime)}.band div{font-size:11pt}
+footer{font-size:10pt;padding:10px 0 0;margin-top:18px}a{padding:0} .label{margin:19px 0 0}
+</style></head>
+<body><header><div><b class="mark">rb.</b> Rahil Bhavan</div><span>Fund operations · 28 December 2026</span></header>
+<main><p class="label">USTB redemption clock · 30 Nov–28 Dec 2026 · Ethereum</p>
+<h1>Nearly half the matched value took over five minutes.</h1>
+<p class="lead">One address made @n@ standalone USTB burns in the later sample. A USDC transfer on the previously observed route matched @matched@ of them. The median gap was @median@ minutes. The longest was @max@ minutes.</p>
+<div class="band"><div><b>@late@ of @matched@</b>After five minutes</div><div><b>@money@</b>Estimated gross still open</div><div><b>@weight@%</b>Of matched value</div></div>
+<p>At five minutes, @share@% of matched cases still awaited a candidate credit. They represented @money@ of @total@ in estimated gross value. For reconciliation, track the amount outstanding alongside the number of open cases.</p>
+<h2>Four cases remain unresolved</h2>
+<p>The percentages exclude @missing@ in estimated gross value across four more burns. Transfers to the recurring destination exceeded the estimates by about 4.5 to 22 cents. Pricing at the transfer block still left all four outside the two-cent tolerance.</p>
+<h2>What the clock measures</h2>
+<p>The original November 19–27 search identified a recurring sender and recipient across 24 burns. The later check held those addresses fixed. It looks up to 300 blocks after each burn for one transfer within ±0.02 USDC of shares times the historical oracle price, assuming dollar parity.</p>
+<p><strong>Limit.</strong> Timing starts at the burn block. A transfer to a different address cannot establish ownership, request time, investor receipt or legal settlement. The sample covers one burning address. Five minutes is an illustrative checkpoint.</p>
+<h2>What would close a case?</h2>
+<p>Ask the transfer agent to reconcile the instruction, effective price, authorized destination and register entry to the transaction. A different destination would overturn the inference.</p></main>
+<footer>Partial coverage through @end@ UTC · Data revision @revision@<br>
+<a href="https://github.com/RahilBhavan/rwa-redemption-clock/tree/c7c5232ad501cd764237f9fd888c5b81aa76d62b">Original study</a> · Later samples in companion ledger.csv and audit.json<br>
+Rahil Bhavan commissioned this independent research · AI-assisted analysis · Review pending</footer>
+</body></html>

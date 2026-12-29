@@ -1,10 +1,10 @@
 # Results
 
-Successful USTB instant redemptions paid USDC in the burn transaction, including via Midas and Frax contracts. For one regular-route redeemer, a USDC sender paid a different wallet within one cent of the gross oracle value of each of its 24 burns, **3.0–42.8 minutes later** (median 3.6). The pairing is inferred from the exact amount, the timing and a single recurring payee. The sender is a high-volume minter, so its repetition is not evidence. The largest USTB burn was a Midas vault withdrawal followed about five hours later by a same-value candidate credit to a third wallet. Wallet ownership, investor receipt and legal settlement remain unknown for the regular-route cohort and the withdrawal. [How to reproduce](METHOD.md#shared-burn-census-and-cross-wallet-search)
+Successful USTB instant redemptions paid USDC in the burn transaction, including via Midas and Frax contracts. For one burning address, a USDC transfer reached a different wallet within one cent of the gross oracle value of each of its 24 burns, **3.0–42.8 minutes later** (median 3.6). The pairing is inferred from the exact amount, the timing and a single recurring payee. The sender is a high-volume minter, so its repetition is not evidence. The largest USTB burn was a Midas vault withdrawal followed about five hours later by a same-value candidate credit to a third wallet. Wallet ownership, investor receipt and legal settlement remain unknown for the regular-route cohort and the withdrawal. [How to reproduce](METHOD.md#shared-burn-census-and-cross-wallet-search)
 
 ## Reviewer-window payout share
 
-In **26,485,000–26,492,199**, November 24 12:24:35 to November 25 12:28:59 UTC, **11 of 22 USTB burns** had a same-transaction manager payout. They account for **127,956.338433 of 2,400,975.616970 shares (5.329%)**. Five more burns have cross-wallet USDC candidates from the recurring route. Together the same-transaction and inferred links cover **16 of 22 burns (7.622% of burned shares)**. The table keeps the two evidence levels separate. This window came from the [independent review](QUALITY.md#red-team-the-denominator), outside the original selected examples. [Original USTB inputs](../evidence/ustb-neutral-inputs.json)
+In **26,485,000–26,492,199**, November 24 12:24:35 to November 25 12:28:59 UTC, **11 of 22 USTB burns** had a same-transaction manager payout. They account for **127,956.338433 of 2,400,975.616970 shares (5.329%)**. Five more burns have cross-wallet USDC candidates from the recurring route. Together the same-transaction and inferred links cover **16 of 22 burns (7.622% of burned shares)**. The table keeps the two evidence levels separate. This window came from the [independent review](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/QUALITY.md#red-team-the-denominator), outside the original selected examples. [Original USTB inputs](../evidence/ustb-neutral-inputs.json)
 
 ### Burn counts and shares by window
 
@@ -69,7 +69,7 @@ For a fund or risk team, the Midas and Frax routes put USTB liquidity behind oth
 
 ## Six-product route comparison as of 2026-11-26
 
-The pinned Ethereum receipts verify OUSG’s direct instant route and USTB’s direct and routed manager payouts. The other four products have documentary coverage in this slice. USDY is a tokenized note included as a comparator.
+The pinned Ethereum receipts verify OUSG’s direct instant route and USTB’s direct and routed manager payouts. The other four products have documentary coverage in this original slice. The [December follow-up](OPERATIONS.md#additional-product-receipts) separately checks one USYC receipt and one USDY receipt. USDY is a tokenized note included as a comparator.
 
 | Product | Stated primary request, cutoff and payment | Availability and status of terms | Observed payout and public evidence gap |
 | --- | --- | --- | --- |

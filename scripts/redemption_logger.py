@@ -327,18 +327,41 @@ def scan(db, window, chunk_size, max_chunks, providers=None):
     }
 
 
-def report(db):
-    # Read all tables in one snapshot even while a scan is appending coverage.
+def checked_transactions(chunk, seen):
+    for transaction in chunk["transactions"]:
+        receipt = transaction["receipt"]
+        require(receipt["hash"] not in seen, "duplicate transaction")
+        seen.add(receipt["hash"])
+        require(receipt["status"] == 1 and chunk["first"]["number"] <= receipt["block"] <= chunk["last"]["number"],
+                "receipt outside chunk")
+        events = [e for log in receipt["logs"] if (e := supply_event(log))]
+        require(events and len({e["log_index"] for e in events}) == len(events), "duplicate or missing supply event")
+        classify_burns(receipt, events)
+        require(events == transaction["events"], "stored classification differs from receipt")
+        yield transaction
+
+
+def report(db, summary=False):
     with db:
         db.execute("BEGIN")
         window = read_window(db)
-        chunks = [json.loads(row[0]) for row in db.execute("SELECT evidence FROM chunks ORDER BY first")]
-        date_stop = read_date_stop(db)
+        stop = read_date_stop(db)
+        stream = (json.loads(row[0]) for row in db.execute("SELECT evidence FROM chunks ORDER BY first"))
+        return summarize_chunks(window, stream, stop, summary)
+
+
+def summarize_chunks(window, stream, date_stop, summary):
+    chunks, seen = [], set()
     counts = {fund: dict(mints=0, burns=0, matched_burns=0, unmatched_burns=0, zero_to_zero=0, burn_buckets={})
               for fund in FUNDS.values()}
     blocks = 0
-    previous = chunks[0]["previous"] if chunks else None
-    for chunk in chunks:
+    previous = None
+    for chunk in stream:
+        if not chunks:
+            previous = chunk["previous"]
+        if summary and len(chunks)==2:
+            chunks.pop()
+        chunks.append(chunk)
         first = chunk["first"]
         last = chunk["last"]
         linked = first["number"] == 0 if previous is None else (
@@ -349,7 +372,7 @@ def report(db):
                 "discontinuous stored coverage")
         previous = last
         blocks += last["number"] - first["number"] + 1
-        for transaction in chunk["transactions"]:
+        for transaction in checked_transactions(chunk, seen):
             for event in transaction["events"]:
                 counter = counts[event["fund"]]
                 if event["kind"] == "burn":
@@ -360,7 +383,7 @@ def report(db):
                 else:
                     counter["mints" if event["kind"] == "mint" else "zero_to_zero"] += 1
     return {"window": window, "coverage": coverage(window, chunks, date_stop), "blocks_scanned": blocks,
-            "funds": counts, "chunks": chunks}
+            "funds": counts, "integrity": "replayed", "transactions": len(seen), "chunks": [] if summary else chunks}
 
 
 def coverage(window, chunks, date_stop):
@@ -412,13 +435,15 @@ def main():
     scan_parser.add_argument("--before-date", type=utc_midnight, metavar="YYYY-MM-DD", help="exclusive UTC date")
     scan_parser.add_argument("--chunk-size", type=int, choices=range(1, 101), default=100, metavar="1..100")
     scan_parser.add_argument("--max-chunks", type=int, choices=range(1, 65), default=12, metavar="1..64")
-    commands.add_parser("report", help="export stored coverage and receipt evidence without RPC").add_argument(
+    reporting = commands.add_parser("report", help="export stored coverage and receipt evidence without RPC")
+    reporting.add_argument("--summary",action="store_true")
+    reporting.add_argument(
         "--db", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == "report":
             with closing(sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-                result = report(db)
+                result = report(db,args.summary)
         else:
             window = {"version": SCHEMA_VERSION, "chain_id": 1}
             blocks = (args.from_block, args.through_block)

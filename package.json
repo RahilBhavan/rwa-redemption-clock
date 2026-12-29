@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "axe-core": "^4.10.3",
+    "playwright": "^1.63.0"
+  },
+  "name": "rwa-redemption-clock",
+  "private": true
+}

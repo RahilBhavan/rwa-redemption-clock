@@ -14,7 +14,7 @@ PAYEE, FORWARD, MINTER, BURNER = ("0x" + c * 40 for c in "pfmb")
 
 
 def log(tx, sender, recipient):
-    return {"tx": tx, "log_index": 0, "sender": sender, "recipient": recipient}
+    return {"block": 2 if sender == PAYEE else 1, "tx": tx, "log_index": 0, "sender": sender, "recipient": recipient}
 
 
 def pair(block, candidates, credit):
@@ -37,7 +37,7 @@ class Rules(unittest.TestCase):
     def test_a_transfer_to_the_forward_address_from_anyone_else_is_unrelated(self):
         credit = log("c", MINTER, PAYEE)
         pairs = [pair(1, [credit, log("o", PAYEE, FORWARD)], credit),
-                 pair(2, [credit, log("x", MINTER, FORWARD)], credit),
+                 pair(2, [credit, log("x", MINTER, FORWARD) | {"block": 3}], credit),
                  pair(3, [credit, log("o2", PAYEE, FORWARD)], credit)]
         _, rows = collisions.classify_candidates(pairs)
         self.assertEqual([(r["onward_to_forward_address"], r["unrelated"]) for r in rows], [(1, 0), (0, 1), (1, 0)])
@@ -47,10 +47,10 @@ class Rules(unittest.TestCase):
         credit = log("c", MINTER, PAYEE)
         pairs = [pair(1, [credit, log("o1", PAYEE, other)], credit),
                  pair(2, [credit, log("o2", PAYEE, FORWARD), log("o3", PAYEE, FORWARD)], credit),
-                 pair(3, [credit, log("o4", PAYEE, other)], credit)]
+                 pair(3, [credit, log("o4", PAYEE, other),log("o5", PAYEE, other)], credit)]
         forward, rows = collisions.classify_candidates(pairs)
         self.assertEqual(forward, other)
-        self.assertEqual([(r["onward_to_forward_address"], r["unrelated"]) for r in rows], [(1, 0), (0, 2), (1, 0)])
+        self.assertEqual([(r["onward_to_forward_address"], r["unrelated"]) for r in rows], [(1, 0), (0, 2), (2, 0)])
 
     def test_mean_unrelated_per_collided_burn_is_rounded_to_one_decimal(self):
         credit = log("c", MINTER, PAYEE)
@@ -97,7 +97,7 @@ class Rules(unittest.TestCase):
     def test_onward_blocks_lists_each_payee_to_forward_transfer_once(self):
         credit = log("c", MINTER, PAYEE) | {"block": 1}
         onward = log("o", PAYEE, FORWARD) | {"block": 7}
-        pairs = [pair(1, [credit, onward, log("x", MINTER, FORWARD) | {"block": 8}], credit),
+        pairs = [pair(1, [credit, onward, log("x", MINTER, FORWARD) | {"block": 3} | {"block": 8}], credit),
                  pair(2, [credit, onward], credit)]
         self.assertEqual(collisions.onward_blocks(pairs, FORWARD), [7])
 
