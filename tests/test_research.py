@@ -1,6 +1,6 @@
 """Receipt replay plus explicitly synthetic damage to in-memory copies."""
 
-import unittest, copy, tempfile, json, gzip
+import unittest, unittest.mock, copy, subprocess, tempfile, json, gzip
 from pathlib import Path
 from scripts import research as r, build, route_audit as a, expanded, redemption_logger as l, controls
 
@@ -91,16 +91,33 @@ class Research(unittest.TestCase):
                 a.check_pins(data)
 
     def test_archive_holds_committed_evidence_only(self):
-        stray = build.ROOT / "docs/untracked-note.tmp"
-        stray.touch()
-        try:
-            names = build.archive_files()
-        finally:
-            stray.unlink()
-        self.assertNotIn("docs/untracked-note.tmp", names)
-        self.assertNotIn("docs/QUALITY.md", names)
+        # A scratch repository stands in for the checkout, with one file in each state.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a],
+                                            cwd=root, check=True, capture_output=True)
+            for name in build.ARCHIVED:
+                p = root / name if "." in name or name == "LICENSE" else root / name / "file.txt"
+                p.parent.mkdir(exist_ok=True)
+                p.write_text("committed")
+            (root / "docs/QUALITY.md").write_text("notes")
+            git("init", "-q")
+            git("add", "-A")
+            git("commit", "-qm", "base")
+            (root / "docs/file.txt").write_text("edited")
+            (root / "docs/staged.txt").write_text("staged")
+            git("add", "docs/staged.txt")
+            (root / "docs/stray.txt").write_text("untracked")
+            with unittest.mock.patch.object(build, "ROOT", root):
+                files = dict(build.archive_files())
+        self.assertEqual(len(files), len(build.ARCHIVED))
+        self.assertEqual(set(files.values()), {b"committed"})
+
+    def test_archive_includes_pinned_evidence(self):
+        if not (build.ROOT / ".git").exists():
+            self.skipTest("the ZIP is built from a Git checkout")
         pinned = {line.split()[1] for line in (r.E / "audit.sha256").read_text().splitlines()}
-        self.assertLessEqual(pinned, set(names))
+        self.assertLessEqual(pinned, {name for name, _ in build.archive_files()})
 
     def test_interrupted_release(self):
         def fail(path):

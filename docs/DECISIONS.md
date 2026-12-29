@@ -32,7 +32,7 @@ Repair verification re-read the routed receipt, its historical runtime and explo
 ## 2026-11-27
 
 - The prepublication builder and independent round-one reviewer completed `python -m scripts.verify_ustb_range` and the 400-block v2 [replay sequence](METHOD.md#replay-the-pinned-historical-backfill) at historical SHA `5fa1400d4b3aa910327a557f7ad51ec53203e3e0`. The two providers agreed on the 16 selected burns, and the replay matched the pinned JSON byte for byte with zero chunks committed on the third scan.
-- Keep the original SHAs in the historical review record. The public-history rewrite changed commit identities. Separate the public packaging from the findings and repairs tracked in [Quality review](QUALITY.md).
+- Keep the original SHAs in the historical review record. The public-history rewrite changed commit identities. Separate the public packaging from the findings and repairs tracked in [Quality review](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/QUALITY.md).
 
 ## 2026-11-27 · Round-one gap repair
 
@@ -47,7 +47,7 @@ Rahil approved MIT for project code and confirmed that the parent thread install
 
 ## 2026-11-27 · Quality loop stop
 
-Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops when the overall score fails to rise. This decline triggers that plateau rule. Round two logged seven agent-owned gaps and one time-owned gap. The [round-two review](QUALITY.md) records the state at that stop. Rahil subsequently reopened the loop.
+Round 2 scored 4/10 on ab2314f after round 1 scored 5/10. The rubric loop stops when the overall score fails to rise. This decline triggers that plateau rule. Round two logged seven agent-owned gaps and one time-owned gap. The [round-two review](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/QUALITY.md) records the state at that stop. Rahil subsequently reopened the loop.
 
 
 ## 2026-11-27 · Reopened repair

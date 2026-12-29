@@ -26,7 +26,7 @@ The original sample covers blocks 26,450,000–26,503,983. The later two samples
 
 ## Repeat the build
 
-Use CPython 3.14.8, Node with npm, Chromium, Poppler and a clean environment. Install requirements-figure.txt and run npm ci. Run `bash web/check.sh dist` from the repository root. The Python analysis itself uses the standard library. The browser QA binds an ephemeral loopback port only while checking downloads. Use `ENGINE=firefox` with a compatible installed Playwright Firefox to repeat the browser checks. web/font.py regenerates the licensed Archivo subset using fontTools and woff2_compress. Font notices travel with the site.
+Use CPython 3.14.8, Node with npm, Chromium, Poppler and a clean environment. Install requirements-figure.txt and run npm ci. Run `bash web/check.sh dist` from the root of a Git checkout. The source ZIP is read from the current commit, so uncommitted changes are not in it, and an extracted ZIP cannot rebuild itself. The Python analysis itself uses the standard library. The browser QA binds an ephemeral loopback port only while checking downloads. Use `ENGINE=firefox` with a compatible installed Playwright Firefox to repeat the browser checks. web/font.py regenerates the licensed Archivo subset using fontTools and woff2_compress. Font notices travel with the site.
 
 The builder stages a release before replacing the current symlink. Its relative links also work in an extracted folder. The directory includes the PDF, CSV, JSON, source ZIP and checksums. Data revision identifies the measured output. SHA256SUMS identifies exact artifacts, including the timestamped PDF. MIT covers project code.
 

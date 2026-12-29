@@ -86,7 +86,7 @@ All 140 tests pass with the figure dependencies (`pip install -r requirements-fi
 - [Results](docs/RESULTS.md) reports the route comparison, burn census and credit search.
 - [Sources](docs/SOURCES.md) records dated issuer, regulator and contract provenance.
 - [Decisions](docs/DECISIONS.md) records the search choices and superseded findings.
-- [Quality review](docs/QUALITY.md) preserves the independent scores for earlier commits.
+- [Quality review](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/QUALITY.md) preserves the independent scores for earlier commits.
 
 ## Sources
 

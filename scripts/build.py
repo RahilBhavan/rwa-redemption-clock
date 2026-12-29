@@ -1,6 +1,6 @@
 """Build a complete immutable release, then atomically update the selected directory."""
 
-import csv, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+import csv, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, zipfile
 from pathlib import Path
 from decimal import Decimal as D
 from scripts import research as r, route_audit as a, controls
@@ -111,9 +111,10 @@ WITHHELD = {"docs/QUALITY.md"}  # process notes on earlier commits, not evidence
 
 
 def archive_files():
-    """Committed files only, so nothing ignored or untracked can reach the public ZIP."""
-    listed = subprocess.check_output(["git", "ls-files", "-z", "--", *ARCHIVED], cwd=ROOT, text=True)
-    return [name for name in sorted(filter(None, listed.split("\0"))) if name not in WITHHELD]
+    """(name, bytes) from HEAD, so staged, edited and untracked files cannot reach the public ZIP."""
+    tar = subprocess.check_output(["git", "archive", "--format=tar", "HEAD", "--", *ARCHIVED], cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        return [(m.name, t.extractfile(m).read()) for m in t if m.isfile() and m.name not in WITHHELD]
 
 
 def build(folder):
@@ -184,8 +185,8 @@ def build(folder):
         "expected tagged A4 page",
     )
     with zipfile.ZipFile(site / "evidence.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for name in archive_files():
-            z.write(ROOT / name, name)
+        for name, data in archive_files():
+            z.writestr(name, data)
     with (site / "SHA256SUMS").open("w") as f:
         for p in sorted(site.rglob("*")):
             if p.is_file() and p.name != "SHA256SUMS":

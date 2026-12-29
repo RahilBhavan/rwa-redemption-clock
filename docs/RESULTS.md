@@ -4,7 +4,7 @@ Successful USTB instant redemptions paid USDC in the burn transaction, including
 
 ## Reviewer-window payout share
 
-In **26,485,000–26,492,199**, November 24 12:24:35 to November 25 12:28:59 UTC, **11 of 22 USTB burns** had a same-transaction manager payout. They account for **127,956.338433 of 2,400,975.616970 shares (5.329%)**. Five more burns have cross-wallet USDC candidates from the recurring route. Together the same-transaction and inferred links cover **16 of 22 burns (7.622% of burned shares)**. The table keeps the two evidence levels separate. This window came from the [independent review](QUALITY.md#red-team-the-denominator), outside the original selected examples. [Original USTB inputs](../evidence/ustb-neutral-inputs.json)
+In **26,485,000–26,492,199**, November 24 12:24:35 to November 25 12:28:59 UTC, **11 of 22 USTB burns** had a same-transaction manager payout. They account for **127,956.338433 of 2,400,975.616970 shares (5.329%)**. Five more burns have cross-wallet USDC candidates from the recurring route. Together the same-transaction and inferred links cover **16 of 22 burns (7.622% of burned shares)**. The table keeps the two evidence levels separate. This window came from the [independent review](https://github.com/RahilBhavan/rwa-redemption-clock/blob/main/docs/QUALITY.md#red-team-the-denominator), outside the original selected examples. [Original USTB inputs](../evidence/ustb-neutral-inputs.json)
 
 ### Burn counts and shares by window
 
